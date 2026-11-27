@@ -7,7 +7,7 @@ import {
   ExternalLink, Phone, Copy, Check, RefreshCw, X, Shield, Info, Image as ImageIcon
 } from 'lucide-react';
 import { compressImage } from '../imageCompression';
-import { API_BASE } from '../../../utils/apiConfig';
+import { API_BASE, fetchWithTimeout } from '../../../utils/apiConfig';
 
 const ADMIN_WHATSAPP = '919586979897';
 
@@ -45,7 +45,9 @@ export default function EventRegistrationWizard({ isEmbedded = false, onComplete
   const [eventData, setEventData] = useState(null);
   const [loadingEvent, setLoadingEvent] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const isSubmittingRef = useRef(false);
   const [serverError, setServerError] = useState('');
+  const [duplicateInquiryId, setDuplicateInquiryId] = useState('');
   const [submissionResult, setSubmissionResult] = useState(null);
 
   // UPI QR & Copy state
@@ -59,7 +61,7 @@ export default function EventRegistrationWizard({ isEmbedded = false, onComplete
     const fetchEvent = async () => {
       try {
         setLoadingEvent(true);
-        const res = await fetch(`${API_BASE}/event`);
+        const res = await fetchWithTimeout(`${API_BASE}/event`, {}, 35000);
         if (res.ok) {
           const data = await res.json();
           if (isMounted) setEventData(data);
@@ -74,8 +76,10 @@ export default function EventRegistrationWizard({ isEmbedded = false, onComplete
     return () => { isMounted = false; };
   }, []);
 
-  const currentPrice = eventData?.liveRates?.currentPrice || 900;
-  const activeTier = eventData?.liveRates?.activeTier || { name: 'કપલ પ્રવેશ પાસ (Couple Pass)', price: 900 };
+  const currentPrice = eventData?.liveRates?.currentPrice ?? 600;
+  const originalPrice = eventData?.liveRates?.originalPrice ?? 900;
+  const offerBadge = eventData?.liveRates?.offerBadge || 'Limited Time Offer • 33% OFF';
+  const activeTier = eventData?.liveRates?.activeTier || { name: 'કપલ પ્રવેશ પાસ (Limited Time Offer)', price: 600 };
   const upiIdVal = eventData?.payment?.upiId || 'jayneshshingala2005-2@okicici';
   const payeeNameVal = eventData?.payment?.payeeName || 'Shingala Jaynesh';
   const isSoldOut = eventData?.liveRates?.isSoldOut || false;
@@ -206,11 +210,14 @@ export default function EventRegistrationWizard({ isEmbedded = false, onComplete
       newErrors.surname = 'કૃપા કરીને અટક દાખલ કરો.';
     }
 
-    const cleanPhone = phoneNumber.replace(/[^0-9]/g, '');
+    const rawDigits = phoneNumber.replace(/[^0-9]/g, '');
+    const cleanPhone = rawDigits.length > 10 && (rawDigits.startsWith('91') || rawDigits.startsWith('0'))
+      ? rawDigits.slice(-10)
+      : rawDigits;
     if (!cleanPhone) {
       newErrors.phoneNumber = 'કૃપા કરીને ૧૦ આંકડાનો મોબાઇલ નંબર દાખલ કરો.';
-    } else if (cleanPhone.length < 10) {
-      newErrors.phoneNumber = 'મોબાઇલ નંબર ૧૦ આંકડાનો હોવો જરૂરી છે.';
+    } else if (cleanPhone.length !== 10) {
+      newErrors.phoneNumber = 'મોબાઇલ નંબર બરાબર ૧૦ આંકડાનો હોવો જરૂરી છે.';
     }
 
     if (!couplePhoto) {
@@ -242,9 +249,10 @@ export default function EventRegistrationWizard({ isEmbedded = false, onComplete
     }
   };
 
-  // Step 2 Submission to Server
+  // Step 2 Submission to Server (with in-flight double-submit guard)
   const handleSubmitRegistration = async (e) => {
     if (e) e.preventDefault();
+    if (isSubmittingRef.current) return;
 
     if (!paymentScreenshot) {
       setErrors((prev) => ({ 
@@ -254,8 +262,10 @@ export default function EventRegistrationWizard({ isEmbedded = false, onComplete
       return;
     }
 
+    isSubmittingRef.current = true;
     setErrors({});
     setServerError('');
+    setDuplicateInquiryId('');
     setSubmitting(true);
 
     try {
@@ -267,10 +277,10 @@ export default function EventRegistrationWizard({ isEmbedded = false, onComplete
       formData.append('couplePhoto', couplePhoto);
       formData.append('paymentScreenshot', paymentScreenshot);
 
-      const res = await fetch(`${API_BASE}/register`, {
+      const res = await fetchWithTimeout(`${API_BASE}/register`, {
         method: 'POST',
         body: formData
-      });
+      }, 50000);
 
       const json = await res.json();
 
@@ -284,6 +294,9 @@ export default function EventRegistrationWizard({ isEmbedded = false, onComplete
       } else {
         const errorMsg = json.error || 'રજીસ્ટ્રેશન કરવામાં ભૂલ આવી. કૃપા કરીને ફરી પ્રયાસ કરો.';
         setServerError(errorMsg);
+        if (json.duplicateInquiryId) {
+          setDuplicateInquiryId(json.duplicateInquiryId);
+        }
         // Highlight receipt field if OCR failed
         if (errorMsg.includes('રિસીપ્ટ') || errorMsg.includes('QR') || errorMsg.includes('સ્ક્રીનશોટ')) {
           setErrors((prev) => ({ ...prev, paymentScreenshot: errorMsg }));
@@ -291,10 +304,22 @@ export default function EventRegistrationWizard({ isEmbedded = false, onComplete
       }
     } catch (err) {
       console.error('[EventWizard] Submission failed:', err);
-      setServerError('સર્વર સાથે કનેક્ટ થઈ શક્યું નથી. કૃપા કરીને તમારું ઇન્ટરનેટ કનેક્શન તપાસો.');
+      setServerError(err.message || 'સર્વર સાથે કનેક્ટ થઈ શક્યું નથી. કૃપા કરીને તમારું ઇન્ટરનેટ કનેક્શન તપાસો.');
     } finally {
+      isSubmittingRef.current = false;
       setSubmitting(false);
     }
+  };
+
+  // Download generated UPI QR image for easy gallery scan on mobile
+  const handleDownloadQr = () => {
+    if (!upiQrDataUrl) return;
+    const link = document.createElement('a');
+    link.href = upiQrDataUrl;
+    link.download = `Divya_Garbh_Yatra_UPI_QR_${currentPrice}.png`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   const genericUpiUri = `upi://pay?pa=${upiIdVal}&pn=${encodeURIComponent(payeeNameVal)}&am=${currentPrice}&cu=INR&tn=${encodeURIComponent('Divya Garbh Yatra Couple Entry')}`;
@@ -351,8 +376,17 @@ export default function EventRegistrationWizard({ isEmbedded = false, onComplete
       {serverError && (
         <div className="mb-6 p-4 rounded-2xl bg-rose-50/90 border border-rose-300 text-rose-950 text-xs sm:text-sm flex items-start gap-3 shadow-md">
           <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
-          <div className="flex-1 font-semibold leading-relaxed">
-            {serverError}
+          <div className="flex-1 font-semibold leading-relaxed space-y-2">
+            <div>{serverError}</div>
+            {duplicateInquiryId && (
+              <Link
+                to={`/pass/${duplicateInquiryId}`}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-700 text-white text-xs font-bold hover:bg-rose-800 transition-colors"
+              >
+                <span>તમારો પાસ / સ્ટેટસ જુઓ ({duplicateInquiryId})</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            )}
           </div>
           <button
             type="button"
@@ -384,7 +418,12 @@ export default function EventRegistrationWizard({ isEmbedded = false, onComplete
             </div>
             <div className="hidden sm:block text-right">
               <span className="text-[11px] text-stone-500 font-bold block uppercase">કપલ ફી</span>
-              <span className="text-2xl font-black text-rose-800">₹{currentPrice}</span>
+              <div className="flex items-baseline justify-end gap-1.5">
+                {originalPrice > currentPrice && (
+                  <span className="text-sm font-bold text-stone-400 line-through">₹{originalPrice}</span>
+                )}
+                <span className="text-2xl font-black text-rose-800">₹{currentPrice}</span>
+              </div>
             </div>
           </div>
 
@@ -663,12 +702,17 @@ export default function EventRegistrationWizard({ isEmbedded = false, onComplete
               <span className="text-xs text-stone-600 block font-bold uppercase tracking-wider">
                 કુલ ચૂકવવાપાત્ર રકમ (Total Amount):
               </span>
-              <div className="flex items-baseline gap-2 mt-0.5">
+              <div className="flex flex-wrap items-baseline gap-2 mt-0.5">
+                {originalPrice > currentPrice && (
+                  <span className="text-xl sm:text-2xl font-bold text-stone-400 line-through">
+                    ₹{originalPrice}
+                  </span>
+                )}
                 <span className="text-3xl sm:text-4xl font-black text-rose-800">
                   ₹{currentPrice}
                 </span>
-                <span className="text-xs text-emerald-800 font-bold bg-emerald-100/80 px-2.5 py-0.5 rounded-full border border-emerald-300">
-                  {activeTier?.name || 'Couple Entry'}
+                <span className="text-xs text-amber-900 font-bold bg-amber-100 px-2.5 py-0.5 rounded-full border border-amber-300">
+                  {originalPrice > currentPrice ? `🔥 ${offerBadge}` : (activeTier?.name || 'Couple Entry')}
                 </span>
               </div>
             </div>
@@ -707,6 +751,17 @@ export default function EventRegistrationWizard({ isEmbedded = false, onComplete
               <div className="mt-3 text-xs text-stone-600 font-semibold">
                 GPay • PhonePe • Paytm • BHIM • Cred
               </div>
+
+              {upiQrDataUrl && (
+                <button
+                  type="button"
+                  onClick={handleDownloadQr}
+                  className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white hover:bg-stone-100 border border-stone-300 text-stone-800 text-xs font-bold transition-colors shadow-2xs cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5 text-rose-700" />
+                  <span>QR કોડ ડાઉનલોડ કરો (Gallery થી Scan માટે)</span>
+                </button>
+              )}
             </div>
 
             {/* Right: Fast 1-Click Mobile Actions & Copy Box */}

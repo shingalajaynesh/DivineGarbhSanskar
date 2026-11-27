@@ -19,7 +19,7 @@ const UpiAccountSchema = new mongoose.Schema({
 }, { _id: false });
 
 const DEFAULT_TIERS = [
-  { tierNumber: 1, name: 'કપલ પ્રવેશ પાસ (Couple Pass)', minCouple: 1, maxCouple: 500, price: 900 }
+  { tierNumber: 1, name: 'કપલ પ્રવેશ પાસ (Limited Time Offer)', minCouple: 1, maxCouple: 500, price: 600 }
 ];
 
 const DEFAULT_PRIMARY_UPI = {
@@ -50,7 +50,7 @@ const EventSettingSchema = new mongoose.Schema({
   upiId: { type: String, default: DEFAULT_PRIMARY_UPI.upiId },
   payeeName: { type: String, default: DEFAULT_PRIMARY_UPI.payeeName },
   customQrImage: { type: String, default: DEFAULT_PRIMARY_UPI.customQrImage },
-  useCustomQr: { type: Boolean, default: true },
+  useCustomQr: { type: Boolean, default: false },
 
   // Multi-account UPI Auto-Rolling / Rotation Pool (avoids Google Pay velocity limit blocks)
   upiAccounts: {
@@ -62,6 +62,9 @@ const EventSettingSchema = new mongoose.Schema({
   activeUpiIndex: { type: Number, default: 0 },
 
   totalCoupleCapacity: { type: Number, default: 500 },
+  originalPrice: { type: Number, default: 900 },
+  offerBadge: { type: String, default: 'Limited Time Offer • 33% OFF' },
+  offerInitialized: { type: Boolean, default: false },
   tiers: {
     type: [TierSchema],
     default: DEFAULT_TIERS
@@ -80,39 +83,26 @@ export const getOrCreateEventSetting = async () => {
   let setting = await EventSetting.findOne({ key: 'divy-garbhyatra' });
   if (!setting) {
     setting = await EventSetting.create({
-      key: 'divy-garbhyatra'
+      key: 'divy-garbhyatra',
+      offerInitialized: true
     });
-    console.log('[EventSetting] Initialized default event settings for Divya Garbh Yatra');
-  } else {
-    // Migration: Early 50 couple offer completed -> default price is now ₹900
-    let modified = false;
-    if (!setting.tiers || setting.tiers.length === 0 || setting.tiers[0]?.price !== 900) {
-      setting.tiers = DEFAULT_TIERS;
-      modified = true;
-    }
+    console.log('[EventSetting] Initialized default event settings (₹600 Limited Time Offer) for Divya Garbh Yatra');
+  } else if (!setting.offerInitialized) {
+    // One-time migration from ₹900 regular price -> ₹600 Limited Time Offer
+    // Preserves admin edits on all subsequent requests!
+    setting.originalPrice = 900;
+    setting.offerBadge = 'Limited Time Offer • 33% OFF';
+    setting.tiers = DEFAULT_TIERS;
+    setting.useCustomQr = false;
     if (setting.totalCoupleCapacity < 500) {
       setting.totalCoupleCapacity = 500;
-      modified = true;
     }
-    if (!setting.upiAccounts || setting.upiAccounts.length === 0 || setting.upiAccounts[0]?.upiId !== DEFAULT_PRIMARY_UPI.upiId) {
+    if (!setting.upiAccounts || setting.upiAccounts.length === 0) {
       setting.upiAccounts = [DEFAULT_PRIMARY_UPI];
-      setting.upiId = DEFAULT_PRIMARY_UPI.upiId;
-      setting.payeeName = DEFAULT_PRIMARY_UPI.payeeName;
-      setting.customQrImage = DEFAULT_PRIMARY_UPI.customQrImage;
-      setting.useCustomQr = true;
-      modified = true;
     }
-    if (setting.upiId !== DEFAULT_PRIMARY_UPI.upiId) {
-      setting.upiId = DEFAULT_PRIMARY_UPI.upiId;
-      setting.payeeName = DEFAULT_PRIMARY_UPI.payeeName;
-      setting.customQrImage = DEFAULT_PRIMARY_UPI.customQrImage;
-      setting.useCustomQr = true;
-      modified = true;
-    }
-    if (modified) {
-      await setting.save();
-      console.log('[EventSetting] Synchronized default ₹900 couple pass pricing for Divya Garbh Yatra');
-    }
+    setting.offerInitialized = true;
+    await setting.save();
+    console.log('[EventSetting] Migrated once to ₹600 Limited Time Offer (₹900 strikethrough) for Divya Garbh Yatra');
   }
   return setting;
 };

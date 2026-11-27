@@ -75,6 +75,19 @@ export const invalidateImageCache = (inquiryId) => {
   imageCache.delete(`receipt_${inquiryId}`);
 };
 
+// Helper: Normalize Indian 10-digit mobile numbers (handles +91, 91, leading 0, spaces)
+const normalizeIndianPhone = (rawPhone = '') => {
+  const digits = String(rawPhone).replace(/[^0-9]/g, '');
+  if (digits.length === 10) return digits;
+  if (digits.length > 10 && (digits.startsWith('91') || digits.startsWith('0'))) {
+    return digits.slice(-10);
+  }
+  return digits;
+};
+
+// Helper: Escape RegExp special characters in user search queries
+const escapeRegex = (str = '') => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 // Helper: Determine dynamic 50-couple tier
 const calculateActiveTier = (registeredCount, tiers) => {
   // registeredCount: number of valid couples registered so far
@@ -149,7 +162,7 @@ router.get('/event', async (req, res) => {
     const { activeTier, slotsLeft } = calculateActiveTier(registeredCount, setting.tiers);
     const activePayment = resolveActiveUpi(setting, registeredCount);
 
-    const totalCapacity = setting.totalCoupleCapacity || 250;
+    const totalCapacity = setting.totalCoupleCapacity || 500;
     const isSoldOut = registeredCount >= totalCapacity;
 
     res.json({
@@ -192,6 +205,8 @@ router.get('/event', async (req, res) => {
         isSoldOut,
         activeTier,
         currentPrice: activeTier.price,
+        originalPrice: setting.originalPrice ?? 900,
+        offerBadge: setting.offerBadge || 'Limited Time Offer • 33% OFF',
         slotsLeftInTier: Math.max(0, slotsLeft),
         totalSpotsRemaining: Math.max(0, totalCapacity - registeredCount),
         tiers: setting.tiers.map(t => ({
@@ -219,9 +234,22 @@ router.post('/register', upload.fields([
       return res.status(400).json({ error: 'પતિનું નામ, પત્નીનું નામ, અટક અને મોબાઇલ નંબર જરૂરી છે.' });
     }
 
-    const cleanPhone = phoneNumber.replace(/[^0-9]/g, '');
-    if (cleanPhone.length < 10) {
+    const cleanPhone = normalizeIndianPhone(phoneNumber);
+    if (cleanPhone.length !== 10) {
       return res.status(400).json({ error: 'કૃપા કરીને માન્ય ૧૦ આંકડાનો મોબાઇલ નંબર દાખલ કરો.' });
+    }
+
+    // Prevent duplicate active registration for the same mobile number
+    const existingByPhone = await Registration.findOne({
+      phoneNumber: cleanPhone,
+      status: { $ne: 'rejected' }
+    }).select('inquiryId status').lean();
+
+    if (existingByPhone) {
+      return res.status(409).json({
+        error: `આ મોબાઇલ નંબર (${cleanPhone}) પર પહેલેથી જ રજીસ્ટ્રેશન (${existingByPhone.inquiryId}) થયેલ છે. કૃપા કરીને ઉપર "સ્ટેટસ" બટનથી તમારો પાસ તપાસો.`,
+        duplicateInquiryId: existingByPhone.inquiryId
+      });
     }
 
     // Check files
@@ -249,6 +277,21 @@ router.post('/register', upload.fields([
     if (!ocrResult.valid) {
       console.warn(`[Register] Fraud/Invalid receipt rejected: ${ocrResult.error}`);
       return res.status(400).json({ error: ocrResult.error });
+    }
+
+    // Prevent duplicate active registration for the same UTR number
+    if (ocrResult.utr) {
+      const existingByUtr = await Registration.findOne({
+        utr: ocrResult.utr,
+        status: { $ne: 'rejected' }
+      }).select('inquiryId').lean();
+
+      if (existingByUtr) {
+        return res.status(409).json({
+          error: `આ UTR નંબર (${ocrResult.utr}) સાથે અગાઉ રજીસ્ટ્રેશન (${existingByUtr.inquiryId}) થઈ ચૂક્યું છે. કૃપા કરીને "સ્ટેટસ" બટનથી તપાસો.`,
+          duplicateInquiryId: existingByUtr.inquiryId
+        });
+      }
     }
 
     // 2. Compress and prepare images for direct reliable storage in MongoDB
@@ -291,7 +334,8 @@ router.post('/register', upload.fields([
       tier: activeTier.tierNumber,
       tierName: activeTier.name,
       amount: activeTier.price,
-      status: 'pending'
+      status: 'pending',
+      ocrWarning: ocrResult.ocrWarning || ''
     });
 
     console.log(`[Register] Successfully registered couple: ${inquiryId} - ${husbandName} & ${wifeName} ${surname} at ₹${activeTier.price}`);
@@ -322,13 +366,15 @@ router.get('/status/:inquiryId', async (req, res) => {
   try {
     const { inquiryId } = req.params;
     const query = inquiryId.trim();
+    const safeQuery = escapeRegex(query);
+    const normalizedPhone = normalizeIndianPhone(query);
 
-    const registration = await Registration.findOne({
-      $or: [
-        { inquiryId: new RegExp(`^${query}$`, 'i') },
-        { phoneNumber: query }
-      ]
-    });
+    const orConditions = [{ inquiryId: new RegExp(`^${safeQuery}$`, 'i') }, { phoneNumber: query }];
+    if (normalizedPhone && normalizedPhone.length === 10) {
+      orConditions.push({ phoneNumber: normalizedPhone });
+    }
+
+    const registration = await Registration.findOne({ $or: orConditions });
 
     if (!registration) {
       return res.status(404).json({ error: 'ઇન્ક્વાયરી આઈડી અથવા મોબાઇલ નંબર મળ્યો નથી.' });
@@ -405,7 +451,7 @@ router.get('/admin/registrations', requireAdmin, async (req, res) => {
     }
 
     if (search) {
-      const q = search.trim();
+      const q = escapeRegex(search.trim());
       filter.$or = [
         { inquiryId: new RegExp(q, 'i') },
         { husbandName: new RegExp(q, 'i') },
@@ -418,14 +464,24 @@ router.get('/admin/registrations', requireAdmin, async (req, res) => {
     }
 
     // High performance projection:
-    // Exclude both heavy images from bulk JSON list query to keep payload tiny (<30KB)
-    const projection = includeImages === 'true'
-      ? {}
-      : { paymentScreenshot: 0, couplePhoto: 0 };
+    // Compute accurate hasPhoto/hasReceipt booleans in DB while excluding heavy base64 strings
+    const listPipeline = [
+      { $match: filter },
+      { $sort: { createdAt: -1 } },
+      {
+        $addFields: {
+          hasPhoto: { $gt: [{ $strLenCP: { $ifNull: ['$couplePhoto', ''] } }, 0] },
+          hasReceipt: { $gt: [{ $strLenCP: { $ifNull: ['$paymentScreenshot', ''] } }, 0] }
+        }
+      }
+    ];
+    if (includeImages !== 'true') {
+      listPipeline.push({ $project: { paymentScreenshot: 0, couplePhoto: 0 } });
+    }
 
     // Run registrations query, stats aggregation, and duplicate detection in PARALLEL
     const [rawRegistrations, [statsAgg], duplicateUtrsAgg, duplicatePhonesAgg] = await Promise.all([
-      Registration.find(filter, projection).sort({ createdAt: -1 }).lean(),
+      Registration.aggregate(listPipeline),
       Registration.aggregate([
         {
           $facet: {
@@ -455,10 +511,10 @@ router.get('/admin/registrations', requireAdmin, async (req, res) => {
 
     const registrations = rawRegistrations.map((r) => ({
       ...r,
-      couplePhoto: r.couplePhoto || `/api/admin/registrations/${r.inquiryId}/photo?auth=${encodeURIComponent(activeAuth)}`,
-      receiptUrl: `/api/admin/registrations/${r.inquiryId}/receipt?auth=${encodeURIComponent(activeAuth)}`,
-      hasReceipt: Boolean(r.paymentScreenshot || (r.paymentScreenshot !== '')),
-      hasPhoto: Boolean(r.couplePhoto || (r.couplePhoto !== '')),
+      couplePhoto: r.couplePhoto || (r.hasPhoto ? `/api/admin/registrations/${r.inquiryId}/photo?auth=${encodeURIComponent(activeAuth)}` : ''),
+      receiptUrl: r.hasReceipt ? `/api/admin/registrations/${r.inquiryId}/receipt?auth=${encodeURIComponent(activeAuth)}` : '',
+      hasReceipt: Boolean(r.hasReceipt),
+      hasPhoto: Boolean(r.hasPhoto),
       isDuplicateUtr: Boolean(r.utr && duplicateUtrSet.has(r.utr)),
       isDuplicatePhone: Boolean(r.phoneNumber && duplicatePhoneSet.has(r.phoneNumber))
     }));
@@ -553,7 +609,7 @@ router.get('/admin/registrations/:inquiryId/photo', async (req, res) => {
   try {
     const { inquiryId } = req.params;
     const cleanId = inquiryId.trim().toUpperCase();
-    const authHeader = req.headers['authorization'] || req.query.auth;
+    const authHeader = (req.headers['authorization'] || req.query.auth || '').replace(/^Bearer\s+/i, '').trim();
     if (authHeader !== ADMIN_PASSWORD && authHeader !== SUPER_ADMIN_PASSWORD) {
       return res.status(401).send('Unauthorized');
     }
@@ -593,7 +649,7 @@ router.get('/admin/registrations/:inquiryId/receipt', async (req, res) => {
   try {
     const { inquiryId } = req.params;
     const cleanId = inquiryId.trim().toUpperCase();
-    const authHeader = req.headers['authorization'] || req.query.auth;
+    const authHeader = (req.headers['authorization'] || req.query.auth || '').replace(/^Bearer\s+/i, '').trim();
     if (authHeader !== ADMIN_PASSWORD && authHeader !== SUPER_ADMIN_PASSWORD) {
       return res.status(401).send('Unauthorized');
     }
@@ -643,8 +699,8 @@ router.post('/admin/registrations/manual', requireAdmin, upload.fields([
       return res.status(400).json({ error: 'પતિનું નામ, પત્નીનું નામ, અટક અને મોબાઇલ નંબર જરૂરી છે.' });
     }
 
-    const cleanPhone = phoneNumber.replace(/[^0-9]/g, '');
-    if (cleanPhone.length < 10) {
+    const cleanPhone = normalizeIndianPhone(phoneNumber);
+    if (cleanPhone.length !== 10) {
       return res.status(400).json({ error: 'માન્ય ૧૦ આંકડાનો મોબાઇલ નંબર જરૂરી છે.' });
     }
 
@@ -961,7 +1017,7 @@ router.post('/admin/settings', requireAdmin, async (req, res) => {
       speaker, speakerTitle, speakerBio, speakerPhoto,
       upiId, payeeName, customQrImage, useCustomQr,
       upiAccounts, autoRotateUpi, upiRollingThreshold, activeUpiIndex,
-      totalCoupleCapacity, tiers,
+      totalCoupleCapacity, tiers, originalPrice, offerBadge,
       supportPhone, supportWhatsapp,
       isRegistrationOpen, registrationClosedNotice, passNotice
     } = req.body;
@@ -993,9 +1049,12 @@ router.post('/admin/settings', requireAdmin, async (req, res) => {
     if (activeUpiIndex !== undefined) setting.activeUpiIndex = Number(activeUpiIndex);
 
     if (totalCoupleCapacity !== undefined) setting.totalCoupleCapacity = Number(totalCoupleCapacity);
+    if (originalPrice !== undefined) setting.originalPrice = Number(originalPrice);
+    if (offerBadge !== undefined) setting.offerBadge = String(offerBadge);
     if (Array.isArray(tiers) && tiers.length > 0) {
       setting.tiers = tiers;
     }
+    setting.offerInitialized = true;
 
     if (supportPhone !== undefined) setting.supportPhone = supportPhone;
     if (supportWhatsapp !== undefined) setting.supportWhatsapp = supportWhatsapp;

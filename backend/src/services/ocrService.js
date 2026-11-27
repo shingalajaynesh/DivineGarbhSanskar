@@ -6,12 +6,22 @@ import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const trainedDataPath = path.resolve(__dirname, '../../eng.traineddata');
+
+// Reuse a single Tesseract worker across requests to avoid OOM/timeouts on Render
+let ocrWorkerPromise = null;
+const getOcrWorker = async () => {
+  if (!ocrWorkerPromise) {
+    ocrWorkerPromise = createWorker('eng', 1, {
+      langPath: path.resolve(__dirname, '../../')
+    }).catch((err) => {
+      ocrWorkerPromise = null;
+      throw err;
+    });
+  }
+  return ocrWorkerPromise;
+};
 
 export const validatePaymentScreenshot = async (imageBuffer) => {
-  let isQrDetected = false;
-  let qrData = null;
-
   // 1. Scan image for QR codes using sharp + jsQR
   try {
     const { data, info } = await sharp(imageBuffer)
@@ -21,8 +31,7 @@ export const validatePaymentScreenshot = async (imageBuffer) => {
 
     const qrResult = jsQR(new Uint8ClampedArray(data), info.width, info.height);
     if (qrResult && qrResult.data) {
-      isQrDetected = true;
-      qrData = qrResult.data;
+      const qrData = qrResult.data;
       if (qrData.toLowerCase().includes('upi://pay') || qrData.toLowerCase().includes('upi://')) {
         return {
           valid: false,
@@ -34,24 +43,21 @@ export const validatePaymentScreenshot = async (imageBuffer) => {
     console.warn('[OCR Service] jsQR inspection warning:', qrErr.message);
   }
 
-  // 2. OCR text recognition using Tesseract.js
+  // 2. OCR text recognition using singleton Tesseract.js worker
   let ocrText = '';
   let payeeName = 'Not detected';
   let utr = '';
+  let ocrWarning = '';
 
   try {
-    // Resize / preprocess for faster and sharper OCR
     const processedBuffer = await sharp(imageBuffer)
       .resize({ width: 1400, withoutEnlargement: true })
       .grayscale()
       .toBuffer();
 
-    const worker = await createWorker('eng', 1, {
-      langPath: path.resolve(__dirname, '../../')
-    });
+    const worker = await getOcrWorker();
     const ret = await worker.recognize(processedBuffer);
     ocrText = ret.data.text || '';
-    await worker.terminate();
 
     const textLower = ocrText.toLowerCase();
 
@@ -65,10 +71,9 @@ export const validatePaymentScreenshot = async (imageBuffer) => {
     const hasReceiptKeyword = receiptKeywords.some(keyword => textLower.includes(keyword));
 
     if (!hasReceiptKeyword) {
-      return {
-        valid: false,
-        error: 'અપલોડ કરેલી ઈમેજ પેમેન્ટ રિસીપ્ટ કે કન્ફર્મેશન સ્ક્રીનશોટ નથી. કૃપા કરીને સાચો સક્સેસ સ્ક્રીનશોટ (Receipt) અપલોડ કરો!'
-      };
+      // Do NOT hard-reject paying users (dark mode, Gujarati text, or bank app screenshots);
+      // flag for Admin visual verification instead.
+      ocrWarning = 'ઓટો-OCR માં પેમેન્ટ કીવર્ડ સ્પષ્ટ વંચાયા નથી — કૃપા કરીને સ્ક્રીનશોટ મેન્યુઅલી તપાસો.';
     }
 
     // Extract Payee Name
@@ -110,13 +115,15 @@ export const validatePaymentScreenshot = async (imageBuffer) => {
 
   } catch (ocrErr) {
     console.error('[OCR Service] Tesseract extraction error:', ocrErr.message);
-    // If OCR fails internally due to system edge cases, allow admin manual review
+    ocrWorkerPromise = null;
+    ocrWarning = 'OCR પ્રોસેસિંગમાં વિલંબ — કૃપા કરીને સ્ક્રીનશોટ મેન્યુઅલી તપાસો.';
   }
 
   return {
     valid: true,
     payeeName,
     utr,
+    ocrWarning,
     ocrSnippet: ocrText.slice(0, 300)
   };
 };

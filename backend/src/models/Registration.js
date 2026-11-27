@@ -95,6 +95,10 @@ const RegistrationSchema = new mongoose.Schema({
   adminNotes: {
     type: String,
     default: ''
+  },
+  ocrWarning: {
+    type: String,
+    default: ''
   }
 }, {
   timestamps: true

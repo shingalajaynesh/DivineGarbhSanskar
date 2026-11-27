@@ -7,7 +7,7 @@ import {
   ExternalLink, Phone, Search, RefreshCw, X, ChevronDown, Check, Star, Award, Users
 } from 'lucide-react';
 import EventRegistrationWizard from './components/EventRegistrationWizard';
-import { API_BASE } from '../../utils/apiConfig';
+import { API_BASE, fetchWithTimeout } from '../../utils/apiConfig';
 
 const ADMIN_WHATSAPP = '919586979897';
 
@@ -34,7 +34,7 @@ export default function DivyaGarbhYatra() {
     const fetchEventInfo = async () => {
       try {
         setLoadingEvent(true);
-        const res = await fetch(`${API_BASE}/event`);
+        const res = await fetchWithTimeout(`${API_BASE}/event`, {}, 35000);
         if (res.ok) {
           const data = await res.json();
           if (isMounted) setEventData(data);
@@ -67,7 +67,7 @@ export default function DivyaGarbhYatra() {
     setStatusResult(null);
 
     try {
-      const res = await fetch(`${API_BASE}/status/${encodeURIComponent(statusQuery.trim())}`);
+      const res = await fetchWithTimeout(`${API_BASE}/status/${encodeURIComponent(statusQuery.trim())}`, {}, 30000);
       const json = await res.json();
       if (res.ok && json.success) {
         setStatusResult(json.data);
@@ -81,8 +81,10 @@ export default function DivyaGarbhYatra() {
     }
   };
 
-  const currentPrice = eventData?.liveRates?.currentPrice || 900;
-  const activeTier = eventData?.liveRates?.activeTier || { name: 'કપલ પ્રવેશ પાસ (Couple Pass)', price: 900 };
+  const currentPrice = eventData?.liveRates?.currentPrice ?? 600;
+  const originalPrice = eventData?.liveRates?.originalPrice ?? 900;
+  const offerBadge = eventData?.liveRates?.offerBadge || 'Limited Time Offer • 33% OFF';
+  const activeTier = eventData?.liveRates?.activeTier || { name: 'કપલ પ્રવેશ પાસ (Limited Time Offer)', price: 600 };
   const isSoldOut = eventData?.liveRates?.isSoldOut || false;
 
   const faqs = [
@@ -314,17 +316,23 @@ export default function DivyaGarbhYatra() {
         <section className="bg-white border border-stone-200/90 rounded-3xl p-6 md:p-8 shadow-xl relative overflow-hidden">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-stone-200 pb-5">
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="px-3 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold uppercase tracking-wider">
                   સત્તાવાર પ્રવેશ પાસ
                 </span>
-                <span className="text-xs text-amber-900 font-bold">
-                  {activeTier.name}
-                </span>
+                {originalPrice > currentPrice && (
+                  <span className="px-2.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-950 text-[11px] font-extrabold uppercase tracking-wider">
+                    🔥 {offerBadge}
+                  </span>
+                )}
               </div>
-              <h2 className="text-xl md:text-2xl font-black text-stone-900 mt-1.5">
-                કપલ ફી: <span className="text-rose-700 text-2xl md:text-3xl font-black">₹{currentPrice}</span>
-                <span className="text-xs text-stone-600 font-normal ml-2">/ કપલ (પતિ-પત્ની બંને વ્યક્તિ માટે)</span>
+              <h2 className="text-xl md:text-2xl font-black text-stone-900 mt-1.5 flex flex-wrap items-baseline gap-2">
+                <span>કપલ ફી:</span>
+                {originalPrice > currentPrice && (
+                  <span className="text-stone-400 line-through text-lg md:text-xl font-bold">₹{originalPrice}</span>
+                )}
+                <span className="text-rose-700 text-2xl md:text-3xl font-black">₹{currentPrice}</span>
+                <span className="text-xs text-stone-600 font-normal">/ કપલ (પતિ-પત્ની બંને વ્યક્તિ માટે)</span>
               </h2>
             </div>
 

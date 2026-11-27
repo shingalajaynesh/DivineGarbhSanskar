@@ -12,7 +12,7 @@ import {
   RotateCcw
 } from 'lucide-react';
 
-import { API_BASE } from '../../utils/apiConfig';
+import { API_BASE, fetchWithTimeout } from '../../utils/apiConfig';
 
 // Safely resolve backend asset and API URLs
 const resolveApiUrl = (url) => {
@@ -134,7 +134,7 @@ export default function EventAdminPage({ defaultRole }) {
     surname: '',
     phoneNumber: '',
     tier: 1,
-    amount: 900,
+    amount: 600,
     paymentMethod: 'CASH',
     status: 'approved',
     adminNotes: '',
@@ -155,9 +155,11 @@ export default function EventAdminPage({ defaultRole }) {
     isRegistrationOpen: true,
     supportWhatsapp: '919586979897',
     customQrImage: '',
-    useCustomQr: true,
+    useCustomQr: false,
+    originalPrice: 900,
+    offerBadge: 'Limited Time Offer • 33% OFF',
     tiers: [
-      { tierNumber: 1, name: 'કપલ પ્રવેશ પાસ (Couple Pass)', price: 900, minCouple: 1, maxCouple: 500 }
+      { tierNumber: 1, name: 'કપલ પ્રવેશ પાસ (Limited Time Offer)', price: 600, minCouple: 1, maxCouple: 500 }
     ]
   });
   const [settingsLoading, setSettingsLoading] = useState(false);
@@ -191,7 +193,7 @@ export default function EventAdminPage({ defaultRole }) {
     });
   };
 
-  // Login handler
+  // Login handler (uses /auth/login for role determination instead of hardcoded client secrets)
   const handleLogin = async (passToTry = password) => {
     if (!passToTry) {
       setAuthError('કૃપા કરીને એડમિન પાસવર્ડ દાખલ કરો.');
@@ -201,32 +203,25 @@ export default function EventAdminPage({ defaultRole }) {
     setAuthError('');
 
     try {
-      const res = await fetch(`${API_BASE}/admin/registrations?limit=1`, {
-        headers: { 'Authorization': passToTry }
-      });
-      const data = await res.json();
+      const authRes = await fetchWithTimeout(`${API_BASE}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: passToTry })
+      }, 45000);
+      const authData = await authRes.json();
 
-      if (res.ok && data.success) {
+      if (authRes.ok && authData.success) {
         setIsAuthenticated(true);
         sessionStorage.setItem('divineAdminPassword', passToTry);
+        setRole(authData.role || (isSuperAdminRoute ? 'superadmin' : 'admin'));
 
-        if (passToTry === 'ADMIN_RESET_2026' || isSuperAdminRoute) {
-          setRole('superadmin');
-        } else {
-          setRole('admin');
-        }
-
-        if (data.stats) {
-          setStats(data.stats);
-          try { sessionStorage.setItem('divineAdminStats', JSON.stringify(data.stats)); } catch {}
-        }
         fetchRegistrations(passToTry, activeFilter, searchQuery);
         fetchSettings(passToTry);
       } else {
-        setAuthError(data.error || 'ખોટો પાસવર્ડ. ફરી પ્રયાસ કરો.');
+        setAuthError(authData.error || 'ખોટો પાસવર્ડ. ફરી પ્રયાસ કરો.');
       }
-    } catch {
-      setAuthError('સર્વર સાથે જોડાણ થઈ શક્યું નથી. કૃપા કરીને બેકએન્ડ તપાસો.');
+    } catch (err) {
+      setAuthError(err?.message || 'સર્વર સાથે જોડાણ થઈ શક્યું નથી. કૃપા કરીને બેકએન્ડ તપાસો.');
     } finally {
       setLoggingIn(false);
     }
@@ -253,9 +248,9 @@ export default function EventAdminPage({ defaultRole }) {
       if (filterVal && filterVal !== 'all') params.append('status', filterVal);
       if (queryVal && queryVal.trim()) params.append('search', queryVal.trim());
 
-      const res = await fetch(`${API_BASE}/admin/registrations?${params.toString()}`, {
+      const res = await fetchWithTimeout(`${API_BASE}/admin/registrations?${params.toString()}`, {
         headers: { 'Authorization': activePass }
-      });
+      }, 45000);
       const data = await res.json();
 
       if (res.ok && data.success) {
@@ -288,15 +283,21 @@ export default function EventAdminPage({ defaultRole }) {
   const handleApprove = async (inquiryId) => {
     const prevRegs = [...registrations];
     const prevStats = { ...stats };
+    const targetItem = registrations.find(r => r.inquiryId === inquiryId);
+    const prevStatus = targetItem?.status;
     setActionLoading(true);
 
     // Optimistic UI update
-    setRegistrations(prev => prev.map(r => r.inquiryId === inquiryId ? { ...r, status: 'approved' } : r));
-    setStats(prev => ({
-      ...prev,
-      approved: (prev.approved || 0) + 1,
-      pending: Math.max(0, (prev.pending || 0) - 1)
-    }));
+    setRegistrations(prev => prev.map(r => r.inquiryId === inquiryId ? { ...r, status: 'approved', isFlaggedFake: false } : r));
+    if (prevStatus !== 'approved') {
+      setStats(prev => ({
+        ...prev,
+        approved: (prev.approved || 0) + 1,
+        pending: prevStatus === 'pending' ? Math.max(0, (prev.pending || 0) - 1) : (prev.pending || 0),
+        rejected: prevStatus === 'rejected' ? Math.max(0, (prev.rejected || 0) - 1) : (prev.rejected || 0),
+        totalRevenue: (prev.totalRevenue || 0) + (targetItem?.amount || 0)
+      }));
+    }
     if (inspectItem?.inquiryId === inquiryId) {
       setInspectItem(prev => ({ ...prev, status: 'approved' }));
     }
@@ -460,7 +461,7 @@ export default function EventAdminPage({ defaultRole }) {
           surname: '',
           phoneNumber: '',
           tier: 1,
-          amount: 900,
+          amount: 600,
           paymentMethod: 'CASH',
           status: 'approved',
           adminNotes: '',
@@ -561,7 +562,7 @@ export default function EventAdminPage({ defaultRole }) {
       setPreviewQrUrl(eventSettings.customQrImage);
       return;
     }
-    const testPrice = eventSettings.tiers?.[0]?.price || 900;
+    const testPrice = eventSettings.tiers?.[0]?.price ?? 600;
     const upiUri = `upi://pay?pa=${encodeURIComponent(eventSettings.upiId)}&pn=${encodeURIComponent(eventSettings.payeeName)}&am=${testPrice}&cu=INR&tn=Divya%20Garbh%20Yatra%20Pass`;
     QRCode.toDataURL(upiUri, {
       margin: 1,
@@ -1771,6 +1772,59 @@ export default function EventAdminPage({ defaultRole }) {
                     <Upload className="w-3.5 h-3.5 text-slate-600" />
                     <span>QR ઈમેજ ફાઈલ પસંદ કરો</span>
                   </button>
+
+                  <label className="flex items-center gap-2 pt-1 cursor-pointer text-xs text-slate-700 font-medium">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(eventSettings.useCustomQr)}
+                      onChange={(e) => setEventSettings({ ...eventSettings, useCustomQr: e.target.checked })}
+                      className="rounded border-slate-300"
+                    />
+                    <span>કસ્ટમ અપલોડ કરેલ QR વાપરો (બંધ રાખવાથી ₹{eventSettings.tiers?.[0]?.price ?? 600} નો ઓટો-QR બનશે)</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            {/* Pricing & Limited Time Offer */}
+            <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-2xs space-y-4">
+              <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wide">
+                પ્રાઇસિંગ &amp; લિમિટેડ ટાઈમ ઓફર (₹900 → ₹600)
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">મૂળ કિંમત (Strikethrough ₹)</label>
+                  <input
+                    type="number"
+                    value={eventSettings.originalPrice ?? 900}
+                    onChange={(e) => setEventSettings({ ...eventSettings, originalPrice: Number(e.target.value) })}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-xs text-slate-900 font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">ઓફર કિંમત (Payable ₹)</label>
+                  <input
+                    type="number"
+                    value={eventSettings.tiers?.[0]?.price ?? 600}
+                    onChange={(e) => {
+                      const newPrice = Number(e.target.value);
+                      const updatedTiers = (eventSettings.tiers && eventSettings.tiers.length > 0)
+                        ? eventSettings.tiers.map((t, idx) => idx === 0 ? { ...t, price: newPrice } : t)
+                        : [{ tierNumber: 1, name: 'કપલ પ્રવેશ પાસ (Limited Time Offer)', minCouple: 1, maxCouple: 500, price: newPrice }];
+                      setEventSettings({ ...eventSettings, tiers: updatedTiers });
+                    }}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-xs text-rose-700 font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">ઓફર બેજ ટેક્સ્ટ</label>
+                  <input
+                    type="text"
+                    value={eventSettings.offerBadge || ''}
+                    onChange={(e) => setEventSettings({ ...eventSettings, offerBadge: e.target.value })}
+                    placeholder="Limited Time Offer • 33% OFF"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-xs text-slate-900"
+                  />
                 </div>
               </div>
             </div>
@@ -2027,6 +2081,13 @@ export default function EventAdminPage({ defaultRole }) {
                     <span className="font-semibold text-slate-600 block text-[11px] uppercase tracking-wide">
                       ટ્રાન્ઝેક્શન વિગત
                     </span>
+
+                    {inspectItem.ocrWarning && (
+                      <div className="p-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-medium flex items-start gap-1.5">
+                        <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+                        <span>{inspectItem.ocrWarning}</span>
+                      </div>
+                    )}
 
                     <div className="flex justify-between items-center py-1 border-b border-slate-200">
                       <span className="text-slate-500">રકમ:</span>

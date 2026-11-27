@@ -5,7 +5,7 @@ import {
   Calendar, Clock, MapPin, ArrowLeft, Search, RefreshCw, X, ShieldCheck
 } from 'lucide-react';
 import EventRegistrationWizard from './components/EventRegistrationWizard';
-import { API_BASE } from '../../utils/apiConfig';
+import { API_BASE, fetchWithTimeout } from '../../utils/apiConfig';
 
 export default function EventRegisterPage() {
   const [eventData, setEventData] = useState(null);
@@ -24,7 +24,7 @@ export default function EventRegisterPage() {
     const fetchEvent = async () => {
       try {
         setLoadingEvent(true);
-        const res = await fetch(`${API_BASE}/event`);
+        const res = await fetchWithTimeout(`${API_BASE}/event`, {}, 35000);
         if (res.ok) {
           const data = await res.json();
           if (isMounted) setEventData(data);
@@ -49,7 +49,7 @@ export default function EventRegisterPage() {
     setStatusResult(null);
 
     try {
-      const res = await fetch(`${API_BASE}/status/${encodeURIComponent(statusQuery.trim())}`);
+      const res = await fetchWithTimeout(`${API_BASE}/status/${encodeURIComponent(statusQuery.trim())}`, {}, 30000);
       const json = await res.json();
       if (res.ok && json.success) {
         setStatusResult(json.data);
@@ -63,8 +63,10 @@ export default function EventRegisterPage() {
     }
   };
 
-  const currentPrice = eventData?.liveRates?.currentPrice || 900;
-  const activeTier = eventData?.liveRates?.activeTier || { name: 'કપલ પ્રવેશ પાસ (Couple Pass)', price: 900 };
+  const currentPrice = eventData?.liveRates?.currentPrice ?? 600;
+  const originalPrice = eventData?.liveRates?.originalPrice ?? 900;
+  const offerBadge = eventData?.liveRates?.offerBadge || 'Limited Time Offer • 33% OFF';
+  const activeTier = eventData?.liveRates?.activeTier || { name: 'કપલ પ્રવેશ પાસ (Limited Time Offer)', price: 600 };
 
   return (
     <div className="min-h-screen bg-[#FAF9F6] text-stone-900 font-sans relative overflow-x-hidden selection:bg-rose-200 selection:text-rose-900">
@@ -177,12 +179,17 @@ export default function EventRegisterPage() {
                 <span className="text-[10px] text-stone-500 font-bold uppercase tracking-wider block">
                   કપલ ફી (2 વ્યક્તિ)
                 </span>
-                <div className="text-2xl sm:text-3xl font-black text-rose-800 leading-none mt-0.5">
-                  ₹{currentPrice}
+                <div className="flex items-baseline gap-2 mt-0.5">
+                  {originalPrice > currentPrice && (
+                    <span className="text-base sm:text-lg font-bold text-stone-400 line-through">₹{originalPrice}</span>
+                  )}
+                  <span className="text-2xl sm:text-3xl font-black text-rose-800 leading-none">
+                    ₹{currentPrice}
+                  </span>
                 </div>
               </div>
-              <span className="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 mt-1">
-                ૧ પાસ = પતિ-પત્ની બંને
+              <span className="text-[10px] text-amber-900 font-bold bg-amber-100 px-2.5 py-0.5 rounded-full border border-amber-300 mt-1">
+                {originalPrice > currentPrice ? `🔥 ${offerBadge}` : '૧ પાસ = પતિ-પત્ની બંને'}
               </span>
             </div>
           </div>
