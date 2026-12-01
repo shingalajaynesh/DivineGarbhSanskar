@@ -300,7 +300,7 @@ export const generateDigitalPassCanvas = async (canvas, data) => {
 
   ctx.fillStyle = '#94A3B8';
   ctx.font = '11px "Inter", sans-serif';
-  ctx.fillText('The Divine Garbh Sanskar • Helpline: +91 95869 79897 • www.thedivinegarbhsanskar.com', width / 2, qrBoxY + qrSize + 76);
+  ctx.fillText('The Divine Garbh Sanskar • Helpline: +91 96384 84545 • www.thedivinegarbhsanskar.com', width / 2, qrBoxY + qrSize + 76);
 };
 
 const loadImage = (src) => {

@@ -260,13 +260,13 @@ const Navbar = () => {
                   </Link>
 
                   <a
-                    href="https://wa.me/919586979897?text=%E0%AA%A8%E0%AA%AE%E0%AA%B8%E0%AB%8D%E0%AA%A4%E0%AB%87%2C%20%E0%AA%AE%E0%AA%BE%E0%AA%B0%E0%AB%87%20%E0%AA%97%E0%AA%B0%E0%AB%8D%E0%AA%AD%20%E0%AA%B8%E0%AA%82%E0%AA%B8%E0%AB%8D%E0%AA%95%E0%AA%BE%E0%AA%B0%20%E0%AA%AE%E0%AA%BE%E0%AA%B0%E0%AB%8D%E0%AA%97%E0%AA%A6%E0%AA%B0%E0%AB%8D%E0%AA%B6%E0%AA%A8%20%E0%AA%AE%E0%AA%BE%E0%AA%9F%E0%AB%87%20%E0%AA%B5%E0%AA%BF%E0%AA%97%E0%AA%A4%20%E0%AA%9C%E0%AB%8B%E0%AA%88%E0%AA%8F%20%E0%AA%9B%E0%AB%87."
+                    href="https://wa.me/919638484545?text=%E0%AA%A8%E0%AA%AE%E0%AA%B8%E0%AB%8D%E0%AA%A4%E0%AB%87%2C%20%E0%AA%AE%E0%AA%BE%E0%AA%B0%E0%AB%87%20%E0%AA%97%E0%AA%B0%E0%AB%8D%E0%AA%AD%20%E0%AA%B8%E0%AA%82%E0%AA%B8%E0%AB%8D%E0%AA%95%E0%AA%BE%E0%AA%B0%20%E0%AA%AE%E0%AA%BE%E0%AA%B0%E0%AB%8D%E0%AA%97%E0%AA%A6%E0%AA%B0%E0%AB%8D%E0%AA%B6%E0%AA%A8%20%E0%AA%AE%E0%AA%BE%E0%AA%9F%E0%AB%87%20%E0%AA%B5%E0%AA%BF%E0%AA%97%E0%AA%A4%20%E0%AA%9C%E0%AB%8B%E0%AA%88%E0%AA%8F%20%E0%AA%9B%E0%AB%87."
                     target="_blank"
                     rel="noreferrer"
                     className="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm"
                   >
                     <Phone className="w-3.5 h-3.5" />
-                    <span>WhatsApp હેલ્પલાઇન (+91 95869 79897)</span>
+                    <span>WhatsApp હેલ્પલાઇન (+91 96384 84545)</span>
                   </a>
                 </div>
               </div>
@@ -305,7 +305,7 @@ const Navbar = () => {
             {/* Mobile Drawer Footer */}
             <div className="p-4 bg-white/70 border-t border-divineGold/20 text-center text-xs text-templeBrown/70 space-y-1">
               <p>The Divine Garbh Sanskar • સુરત, ગુજરાત</p>
-              <p className="font-semibold text-sacredMaroon">સંપર્ક: +91 95869 79897</p>
+              <p className="font-semibold text-sacredMaroon">સંપર્ક: +91 96384 84545</p>
             </div>
           </div>
         )}

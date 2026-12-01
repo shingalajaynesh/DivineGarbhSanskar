@@ -9,7 +9,7 @@ import {
 import { compressImage } from '../imageCompression';
 import { API_BASE, fetchWithTimeout } from '../../../utils/apiConfig';
 
-const ADMIN_WHATSAPP = '919586979897';
+const ADMIN_WHATSAPP = '919638484545';
 
 export default function EventRegistrationWizard({ isEmbedded = false, onComplete }) {
   const wizardRef = useRef(null);

@@ -11,7 +11,7 @@ import {
 import { generateDigitalPassCanvas } from './canvasPassGenerator';
 import { API_BASE } from '../../utils/apiConfig';
 
-const ADMIN_WHATSAPP = '919586979897';
+const ADMIN_WHATSAPP = '919638484545';
 const VENUE_MAPS_URL = 'https://maps.google.com/?q=Jamna+Baa+Bhavan+Surat';
 
 export default function DigitalPassPage() {
@@ -522,7 +522,7 @@ export default function DigitalPassPage() {
                     <li>આ ૧ ડિજિટલ પાસ પતિ-પત્ની (બંને વ્યક્તિ) માટે માન્ય છે.</li>
                     <li>ગેટ પર એન્ટ્રી સમયે આ પેજનો QR કોડ અથવા ડાઉનલોડ કરેલ પાસ બતાવવાનો રહેશે.</li>
                     <li>સેમિનાર સમયસર રાત્રે ૮:૩૦ કલાકે શરૂ થશે, જેથી ૭:૪૫ વાગ્યા સુધીમાં પહોંચી જવા નમ્ર વિનંતી.</li>
-                    <li>કોઈપણ પ્રશ્ન હોય તો હેલ્પલાઇન <strong>+91 95869 79897</strong> પર સંપર્ક કરો.</li>
+                    <li>કોઈપણ પ્રશ્ન હોય તો હેલ્પલાઇન <strong>+91 96384 84545</strong> પર સંપર્ક કરો.</li>
                   </ul>
                 </div>
               </div>

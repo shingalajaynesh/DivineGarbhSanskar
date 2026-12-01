@@ -70,8 +70,8 @@ const EventSettingSchema = new mongoose.Schema({
     default: DEFAULT_TIERS
   },
 
-  supportPhone: { type: String, default: '+91 94285 24890' },
-  supportWhatsapp: { type: String, default: '919586979897' },
+  supportPhone: { type: String, default: '+91 96384 84545' },
+  supportWhatsapp: { type: String, default: '919638484545' },
   isRegistrationOpen: { type: Boolean, default: true },
   registrationClosedNotice: { type: String, default: 'દિલગીર છીએ, રજીસ્ટ્રેશન હાલ પૂર્ણ થયેલ છે.' },
   passNotice: { type: String, default: 'કૃપા કરીને સમયસર પહોંચવું. ગેટ પર ડિજિટલ પાસ QR કોડ બતાવવો ફરજિયાત છે.' }

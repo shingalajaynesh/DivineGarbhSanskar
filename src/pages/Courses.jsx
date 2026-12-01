@@ -161,7 +161,7 @@ const Courses = () => {
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
               <a
-                href="https://wa.me/919586979897?text=%E0%AA%A8%E0%AA%AE%E0%AA%B8%E0%AB%8D%E0%AA%A4%E0%AB%87%2C%20%E0%AA%AE%E0%AA%BE%E0%AA%B0%E0%AB%87%20%E0%AA%A1%E0%AB%89.%20%E0%AA%A4%E0%AA%B0%E0%AB%81%E0%AA%A3%E0%AA%BE%20%E0%AA%9C%E0%AB%80%E0%AA%AF%E0%AA%BE%E0%AA%A3%E0%AB%80%20%E0%AA%B8%E0%AA%BE%E0%AA%A5%E0%AB%87%20%E0%AA%97%E0%AA%B0%E0%AB%8D%E0%AA%AD%20%E0%AA%B8%E0%AA%82%E0%AA%B8%E0%AB%8D%E0%AA%95%E0%AA%BE%E0%AA%B0%20%E0%AA%AA%E0%AA%B0%E0%AA%BE%E0%AA%AE%E0%AA%B0%E0%AB%8D%E0%AA%B6%20%E0%AA%AE%E0%AA%BE%E0%AA%9F%E0%AB%87%20%E0%AA%B5%E0%AA%BF%E0%AA%97%E0%AA%A4%20%E0%AA%9C%E0%AB%8B%E0%AA%88%E0%AA%8F%20%E0%AA%9B%E0%AB%87."
+                href="https://wa.me/919638484545?text=%E0%AA%A8%E0%AA%AE%E0%AA%B8%E0%AB%8D%E0%AA%A4%E0%AB%87%2C%20%E0%AA%AE%E0%AA%BE%E0%AA%B0%E0%AB%87%20%E0%AA%A1%E0%AB%89.%20%E0%AA%A4%E0%AA%B0%E0%AB%81%E0%AA%A3%E0%AA%BE%20%E0%AA%9C%E0%AB%80%E0%AA%AF%E0%AA%BE%E0%AA%A3%E0%AB%80%20%E0%AA%B8%E0%AA%BE%E0%AA%A5%E0%AB%87%20%E0%AA%97%E0%AA%B0%E0%AB%8D%E0%AA%AD%20%E0%AA%B8%E0%AA%82%E0%AA%B8%E0%AB%8D%E0%AA%95%E0%AA%BE%E0%AA%B0%20%E0%AA%AA%E0%AA%B0%E0%AA%BE%E0%AA%AE%E0%AA%B0%E0%AB%8D%E0%AA%B6%20%E0%AA%AE%E0%AA%BE%E0%AA%9F%E0%AB%87%20%E0%AA%B5%E0%AA%BF%E0%AA%97%E0%AA%A4%20%E0%AA%9C%E0%AB%8B%E0%AA%88%E0%AA%8F%20%E0%AA%9B%E0%AB%87."
                 target="_blank"
                 rel="noreferrer"
                 className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg transition-colors flex items-center justify-center gap-2"

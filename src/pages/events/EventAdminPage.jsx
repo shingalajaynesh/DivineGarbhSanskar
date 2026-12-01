@@ -153,7 +153,7 @@ export default function EventAdminPage({ defaultRole }) {
     payeeName: 'Shingala Jaynesh',
     totalCoupleCapacity: 500,
     isRegistrationOpen: true,
-    supportWhatsapp: '919586979897',
+    supportWhatsapp: '919638484545',
     customQrImage: '',
     useCustomQr: false,
     originalPrice: 900,

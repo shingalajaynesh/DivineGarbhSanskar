@@ -9,7 +9,7 @@ import {
 import EventRegistrationWizard from './components/EventRegistrationWizard';
 import { API_BASE, fetchWithTimeout } from '../../utils/apiConfig';
 
-const ADMIN_WHATSAPP = '919586979897';
+const ADMIN_WHATSAPP = '919638484545';
 
 export default function DivyaGarbhYatra() {
   const bookingSectionRef = useRef(null);
@@ -98,7 +98,7 @@ export default function DivyaGarbhYatra() {
     },
     {
       q: 'જો પેમેન્ટ થઈ જાય પણ રિસીપ્ટ અપલોડ ન થઈ હોય તો શું કરવું?',
-      a: 'તમે ઉપર આપેલા "સ્ટેટસ" બટન પર ક્લિક કરીને તમારો મોબાઇલ નંબર દાખલ કરી સ્ટેટસ જોઈ શકો છો અથવા અમારા હેલ્પલાઈન WhatsApp નંબર 95869 79897 પર સંપર્ક કરી શકો છો.'
+      a: 'તમે ઉપર આપેલા "સ્ટેટસ" બટન પર ક્લિક કરીને તમારો મોબાઇલ નંબર દાખલ કરી સ્ટેટસ જોઈ શકો છો અથવા અમારા હેલ્પલાઈન WhatsApp નંબર 96384 84545 પર સંપર્ક કરી શકો છો.'
     },
     {
       q: 'કાર્યક્રમનું સ્થળ અને સમય શું છે?',
