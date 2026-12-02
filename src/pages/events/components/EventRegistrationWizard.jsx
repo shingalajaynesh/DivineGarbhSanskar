@@ -11,6 +11,37 @@ import { API_BASE, fetchWithTimeout } from '../../../utils/apiConfig';
 
 const ADMIN_WHATSAPP = '919638484545';
 
+const GooglePayIcon = () => (
+  <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" aria-hidden="true">
+    <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
+    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" />
+    <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" />
+    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" />
+  </svg>
+);
+
+const PhonePeIcon = () => (
+  <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" aria-hidden="true">
+    <rect width="24" height="24" rx="6" fill="#5F259F" />
+    <path fill="#FFFFFF" d="M16.2 8.2H9.8c-.3 0-.5.2-.5.5v1c0 .3.2.5.5.5h1.5v5.6c0 .3.2.5.5.5h1.3c.3 0 .5-.2.5-.5v-5.6h1.2v3.2c0 1.4.8 2.2 2 2.2.5 0 .9-.1 1.2-.3.2-.1.3-.3.3-.5v-1c0-.3-.3-.5-.6-.4-.2.1-.4.1-.6.1-.4 0-.6-.3-.6-.8v-3.5h.7c.3 0 .5-.2.5-.5v-1c0-.3-.2-.5-.5-.5Z" />
+  </svg>
+);
+
+const PaytmIcon = () => (
+  <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" aria-hidden="true">
+    <rect width="24" height="24" rx="6" fill="#002970" />
+    <path fill="#00BAF2" d="M6 15.5h12v2.2H6z" />
+    <path fill="#FFFFFF" d="M7.2 7.2h3.4c1.6 0 2.6.9 2.6 2.3s-1 2.3-2.6 2.3H9v2.2H7.2V7.2Zm1.8 3.2h1.5c.6 0 1-.4 1-.9s-.4-.9-1-.9H9v1.8Zm5.4-1.3h1.6v1c.3-.7.9-1.1 1.6-1.1.2 0 .4 0 .5.1v1.5c-.2-.1-.4-.1-.6-.1-.8 0-1.4.5-1.4 1.5v2h-1.7V9.1Z" />
+  </svg>
+);
+
+const UpiIcon = () => (
+  <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" aria-hidden="true">
+    <path fill="#097939" d="M14.5 4L20 12l-5.5 8h-3.2l5.5-8-5.5-8h3.2z" />
+    <path fill="#ED752E" d="M8.5 4L14 12l-5.5 8H5.3l5.5-8L5.3 4h3.2z" />
+  </svg>
+);
+
 export default function EventRegistrationWizard({ isEmbedded = false, onComplete }) {
   const wizardRef = useRef(null);
   const husbandInputRef = useRef(null);
@@ -814,32 +845,36 @@ export default function EventRegistrationWizard({ isEmbedded = false, onComplete
                   મોબાઇલ પર સીધા પેમેન્ટ કરવા માટે:
                 </span>
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-2.5">
                   <a
-                    href={`gpay://upi/pay?pa=${upiIdVal}&pn=${encodeURIComponent(payeeNameVal)}&am=${currentPrice}&cu=INR&tn=DivyaGarbhYatra`}
-                    className="py-2.5 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-900 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-2xs"
+                    href={`${typeof navigator !== 'undefined' && /iPad|iPhone|iPod/.test(navigator.userAgent) ? 'gpay://upi/pay' : 'tez://upi/pay'}?pa=${upiIdVal}&pn=${encodeURIComponent(payeeNameVal)}&am=${currentPrice}&cu=INR&tn=DivyaGarbhYatra`}
+                    className="py-2.5 px-3 rounded-xl bg-white hover:bg-blue-50 border border-blue-200 text-slate-900 text-xs font-bold flex items-center justify-center gap-2 transition-colors shadow-xs"
                   >
+                    <GooglePayIcon />
                     <span>Google Pay</span>
                   </a>
 
                   <a
                     href={`phonepe://pay?pa=${upiIdVal}&pn=${encodeURIComponent(payeeNameVal)}&am=${currentPrice}&cu=INR&tn=DivyaGarbhYatra`}
-                    className="py-2.5 px-3 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-900 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-2xs"
+                    className="py-2.5 px-3 rounded-xl bg-white hover:bg-purple-50 border border-purple-200 text-purple-950 text-xs font-bold flex items-center justify-center gap-2 transition-colors shadow-xs"
                   >
+                    <PhonePeIcon />
                     <span>PhonePe</span>
                   </a>
 
                   <a
                     href={`paytmmp://pay?pa=${upiIdVal}&pn=${encodeURIComponent(payeeNameVal)}&am=${currentPrice}&cu=INR&tn=DivyaGarbhYatra`}
-                    className="py-2.5 px-3 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-2xs"
+                    className="py-2.5 px-3 rounded-xl bg-white hover:bg-sky-50 border border-sky-200 text-sky-950 text-xs font-bold flex items-center justify-center gap-2 transition-colors shadow-xs"
                   >
+                    <PaytmIcon />
                     <span>Paytm</span>
                   </a>
 
                   <a
                     href={genericUpiUri}
-                    className="py-2.5 px-3 rounded-xl bg-stone-100 hover:bg-stone-200 border border-stone-300 text-stone-800 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-2xs"
+                    className="py-2.5 px-3 rounded-xl bg-white hover:bg-stone-100 border border-stone-300 text-stone-900 text-xs font-bold flex items-center justify-center gap-2 transition-colors shadow-xs"
                   >
+                    <UpiIcon />
                     <span>Any UPI App</span>
                   </a>
                 </div>
