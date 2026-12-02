@@ -21,18 +21,18 @@ const getOcrWorker = async () => {
   return ocrWorkerPromise;
 };
 
-export const validatePaymentScreenshot = async (imageBuffer) => {
-  // 1. Scan image for QR codes using sharp + jsQR
+export const checkQrCodeOnly = async (imageBuffer) => {
   try {
     const { data, info } = await sharp(imageBuffer)
+      .resize({ width: 600, withoutEnlargement: true })
       .raw()
       .ensureAlpha()
       .toBuffer({ resolveWithObject: true });
 
     const qrResult = jsQR(new Uint8ClampedArray(data), info.width, info.height);
     if (qrResult && qrResult.data) {
-      const qrData = qrResult.data;
-      if (qrData.toLowerCase().includes('upi://pay') || qrData.toLowerCase().includes('upi://')) {
+      const qrData = qrResult.data.toLowerCase();
+      if (qrData.includes('upi://pay') || qrData.includes('upi://')) {
         return {
           valid: false,
           error: 'તમે પેમેન્ટનો QR કોડ અપલોડ કર્યો છે. કૃપા કરીને પેમેન્ટ થયા પછીનો સક્સેસ સ્ક્રીનશોટ (Receipt) અપલોડ કરો!'
@@ -42,6 +42,13 @@ export const validatePaymentScreenshot = async (imageBuffer) => {
   } catch (qrErr) {
     console.warn('[OCR Service] jsQR inspection warning:', qrErr.message);
   }
+  return { valid: true };
+};
+
+export const validatePaymentScreenshot = async (imageBuffer) => {
+  // 1. Fast QR code check
+  const qrCheck = await checkQrCodeOnly(imageBuffer);
+  if (!qrCheck.valid) return qrCheck;
 
   // 2. OCR text recognition using singleton Tesseract.js worker
   let ocrText = '';
@@ -96,13 +103,12 @@ export const validatePaymentScreenshot = async (imageBuffer) => {
       }
     }
 
-    // Extract UTR / Transaction Reference
+    // Extract UTR / Transaction Reference (explicit labeled matches only to avoid false-positive 12-digit numbers)
     const utrPatterns = [
       /utr\s*(?:no\.?|number|id)?\s*[:\-\s]?\s*([0-9]{12})/i,
       /upi\s*ref\s*(?:no\.?|number|id)?\s*[:\-\s]?\s*([0-9]{12})/i,
       /ref(?:erence)?\s*(?:no\.?|id)?\s*[:\-\s]?\s*([0-9]{12})/i,
-      /txn\s*(?:id|no\.?)?\s*[:\-\s]?\s*([A-Za-z0-9]{10,25})/i,
-      /\b(\d{12})\b/
+      /txn\s*(?:id|no\.?)?\s*[:\-\s]?\s*([A-Za-z0-9]{10,25})/i
     ];
 
     for (const pattern of utrPatterns) {

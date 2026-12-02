@@ -26,7 +26,16 @@ const DEFAULT_PRIMARY_UPI = {
   upiId: 'jayneshshingala2005-2@okicici',
   payeeName: 'Shingala Jaynesh',
   customQrImage: '/events/divy-garbhyatra/primary-upi-qr.jpg',
-  limit: 50,
+  limit: 5,
+  bookingsCount: 0,
+  isActive: true
+};
+
+const DEFAULT_SECONDARY_UPI = {
+  upiId: 'jayneshshingala2005-1@okhdfcbank',
+  payeeName: 'Shingala Jaynesh',
+  customQrImage: '',
+  limit: 5,
   bookingsCount: 0,
   isActive: true
 };
@@ -55,10 +64,10 @@ const EventSettingSchema = new mongoose.Schema({
   // Multi-account UPI Auto-Rolling / Rotation Pool (avoids Google Pay velocity limit blocks)
   upiAccounts: {
     type: [UpiAccountSchema],
-    default: [DEFAULT_PRIMARY_UPI]
+    default: [DEFAULT_PRIMARY_UPI, DEFAULT_SECONDARY_UPI]
   },
   autoRotateUpi: { type: Boolean, default: true },
-  upiRollingThreshold: { type: Number, default: 50 }, // Auto rotate after 50 couple registrations
+  upiRollingThreshold: { type: Number, default: 5 }, // Auto rotate after every 5 couple registrations
   activeUpiIndex: { type: Number, default: 0 },
 
   totalCoupleCapacity: { type: Number, default: 500 },

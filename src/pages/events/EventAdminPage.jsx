@@ -124,6 +124,8 @@ export default function EventAdminPage({ defaultRole }) {
 
   // Dedicated Receipt Fullscreen Lightbox (Blurred background, click outside to close)
   const [lightboxImage, setLightboxImage] = useState(null);
+  const [lightboxZoom, setLightboxZoom] = useState(1);
+  const [lightboxRotation, setLightboxRotation] = useState(0);
   const [toastMessage, setToastMessage] = useState('');
 
   // Manual Entry Modal
@@ -1973,11 +1975,15 @@ export default function EventAdminPage({ defaultRole }) {
                   <div className="w-full h-72 sm:h-80 lg:h-full lg:min-h-0 rounded-xl bg-slate-100 border border-slate-200 overflow-y-auto overflow-x-hidden p-3 flex flex-col items-center">
                     {inspectItem.paymentScreenshot || inspectItem.receiptUrl ? (
                       <div
-                        onClick={() => setLightboxImage({
-                          url: resolveApiUrl(inspectItem.receiptUrl || inspectItem.paymentScreenshot),
-                          title: `Payment Receipt - ${inspectItem.inquiryId}`
-                        })}
-                        className="w-full max-w-[340px] bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden transition-transform duration-200 my-auto cursor-zoom-in group"
+                        onClick={() => {
+                          setLightboxZoom(1);
+                          setLightboxRotation(0);
+                          setLightboxImage({
+                            url: resolveApiUrl(inspectItem.receiptUrl || inspectItem.paymentScreenshot),
+                            title: `Payment Receipt - ${inspectItem.inquiryId}`
+                          });
+                        }}
+                        className="w-full max-w-[520px] bg-white rounded-xl shadow-md border border-slate-200 transition-transform duration-200 my-auto cursor-zoom-in group"
                         title="Click to view in fullscreen lightbox"
                         style={{
                           transform: `scale(${screenshotZoom}) rotate(${screenshotRotation}deg)`,
@@ -2501,33 +2507,82 @@ export default function EventAdminPage({ defaultRole }) {
       {lightboxImage && (
         <div
           onClick={() => setLightboxImage(null)}
-          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex flex-col justify-between p-3 sm:p-4 cursor-pointer animate-fade-in"
+          className="fixed inset-0 w-screen h-screen z-[100] bg-black/92 backdrop-blur-md flex flex-col justify-between p-2 sm:p-4 cursor-pointer animate-fade-in"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="flex items-center justify-between text-white py-1 px-1 sm:px-2"
+            className="flex items-center justify-between text-white py-1.5 px-2 sm:px-3 bg-white/10 rounded-xl shrink-0"
           >
-            <span className="text-xs font-medium truncate pr-4">{lightboxImage.title}</span>
-            <button
-              type="button"
-              onClick={() => setLightboxImage(null)}
-              className="p-1.5 rounded-full bg-white/20 hover:bg-white/30 text-white cursor-pointer"
-              title="Close"
-            >
-              <X className="w-5 h-5" />
-            </button>
+            <span className="text-xs sm:text-sm font-semibold truncate pr-4">{lightboxImage.title}</span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setLightboxRotation((prev) => (prev + 90) % 360)}
+                className="p-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white cursor-pointer"
+                title="Rotate 90°"
+              >
+                <RotateCw className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setLightboxZoom((prev) => Math.min(prev + 0.35, 4))}
+                className="p-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white cursor-pointer"
+                title="Zoom In"
+              >
+                <ZoomIn className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setLightboxZoom((prev) => Math.max(prev - 0.35, 0.5))}
+                className="p-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white cursor-pointer"
+                title="Zoom Out"
+              >
+                <ZoomOut className="w-4 h-4" />
+              </button>
+              {(lightboxZoom !== 1 || lightboxRotation !== 0) && (
+                <button
+                  type="button"
+                  onClick={() => { setLightboxZoom(1); setLightboxRotation(0); }}
+                  className="p-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white cursor-pointer"
+                  title="Reset"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                </button>
+              )}
+              <a
+                href={lightboxImage.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white cursor-pointer"
+                title="Open Original / Download"
+              >
+                <Download className="w-4 h-4" />
+              </a>
+              <button
+                type="button"
+                onClick={() => setLightboxImage(null)}
+                className="p-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white cursor-pointer ml-1"
+                title="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
-          <div className="flex-1 flex items-center justify-center overflow-auto p-1 sm:p-2">
+          <div className="flex-1 w-full h-full flex items-center justify-center overflow-auto p-1 sm:p-2">
             <img
               src={lightboxImage.url}
               alt={lightboxImage.title}
-              className="max-h-[85vh] max-w-[95vw] object-contain rounded-lg shadow-2xl cursor-default"
               onClick={(e) => e.stopPropagation()}
+              style={{
+                transform: `scale(${lightboxZoom}) rotate(${lightboxRotation}deg)`,
+                transformOrigin: 'center center'
+              }}
+              className="max-h-[90vh] max-w-[96vw] w-auto h-auto object-contain rounded-lg shadow-2xl cursor-default transition-transform duration-150"
             />
           </div>
 
-          <div className="text-center text-slate-400 text-xs pb-1">
+          <div className="text-center text-slate-400 text-xs pb-0.5 shrink-0">
             💡 ખાલી જગ્યા પર ક્લિક કરવાથી વિન્ડો બંધ થશે
           </div>
         </div>

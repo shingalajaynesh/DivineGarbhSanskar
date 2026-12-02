@@ -56,8 +56,8 @@ export const compressImage = (file, maxWidth = 1200, maxHeight = 1200, quality =
           quality
         );
       };
-      img.onerror = (err) => reject(err);
+      img.onerror = () => resolve(file);
     };
-    reader.onerror = (err) => reject(err);
+    reader.onerror = () => resolve(file);
   });
 };

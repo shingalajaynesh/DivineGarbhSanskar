@@ -5,7 +5,7 @@ import dotenv from 'dotenv';
 import { Registration } from '../models/Registration.js';
 import { EventSetting, getOrCreateEventSetting } from '../models/EventSetting.js';
 import { Counter, getNextInquiryNumber } from '../models/Counter.js';
-import { validatePaymentScreenshot } from '../services/ocrService.js';
+import { checkQrCodeOnly, validatePaymentScreenshot } from '../services/ocrService.js';
 
 dotenv.config();
 
@@ -110,7 +110,7 @@ const resolveActiveUpi = (setting, registeredCount) => {
     ? setting.upiAccounts.filter(a => a.isActive !== false)
     : [];
 
-  const threshold = setting.upiRollingThreshold || 50;
+  const threshold = setting.upiRollingThreshold || 5;
 
   if (accounts.length === 0) {
     const bookingsInWindow = registeredCount % threshold;
@@ -270,49 +270,44 @@ router.post('/register', upload.fields([
       return res.status(400).json({ error: 'દિલગીર છીએ, આ ઇવેન્ટના તમામ ૨૫૦ કપલના સ્લોટ બુક થઈ ચૂક્યા છે!' });
     }
 
-    // 1. OCR & QR Code Fraud Verification on payment screenshot
-    console.log(`[Register] Processing OCR verification for couple: ${husbandName} & ${wifeName}...`);
-    const ocrResult = await validatePaymentScreenshot(paymentFile.buffer);
-
-    if (!ocrResult.valid) {
-      console.warn(`[Register] Fraud/Invalid receipt rejected: ${ocrResult.error}`);
-      return res.status(400).json({ error: ocrResult.error });
-    }
-
-    // Prevent duplicate active registration for the same UTR number
-    if (ocrResult.utr) {
-      const existingByUtr = await Registration.findOne({
-        utr: ocrResult.utr,
-        status: { $ne: 'rejected' }
-      }).select('inquiryId').lean();
-
-      if (existingByUtr) {
-        return res.status(409).json({
-          error: `આ UTR નંબર (${ocrResult.utr}) સાથે અગાઉ રજીસ્ટ્રેશન (${existingByUtr.inquiryId}) થઈ ચૂક્યું છે. કૃપા કરીને "સ્ટેટસ" બટનથી તપાસો.`,
-          duplicateInquiryId: existingByUtr.inquiryId
-        });
-      }
+    // 1. Fast QR-only check on payment screenshot (<20ms; prevents uploading UPI QR instead of receipt)
+    const qrCheck = await checkQrCodeOnly(paymentFile.buffer);
+    if (!qrCheck.valid) {
+      console.warn(`[Register] QR uploaded instead of receipt: ${qrCheck.error}`);
+      return res.status(400).json({ error: qrCheck.error });
     }
 
     // 2. Compress and prepare images for direct reliable storage in MongoDB
-    // Compress couple photo: resize to max 800x800, quality 80
-    const compressedCouplePhotoBuffer = await sharp(couplePhotoFile.buffer)
-      .resize({ width: 800, height: 800, fit: 'inside', withoutEnlargement: true })
-      .jpeg({ quality: 80 })
-      .toBuffer();
+    let compressedCouplePhotoBuffer;
+    try {
+      compressedCouplePhotoBuffer = await sharp(couplePhotoFile.buffer)
+        .rotate()
+        .resize({ width: 800, height: 800, fit: 'inside', withoutEnlargement: true })
+        .jpeg({ quality: 80 })
+        .toBuffer();
+    } catch (imgErr) {
+      console.warn('[Register] Couple photo sharp fallback:', imgErr.message);
+      return res.status(400).json({ error: 'કપલ ફોટો ફોર્મેટ માન્ય નથી. કૃપા કરીને JPG અથવા PNG ફોટો અપલોડ કરો.' });
+    }
     const couplePhotoBase64 = `data:image/jpeg;base64,${compressedCouplePhotoBuffer.toString('base64')}`;
 
-    // Compress payment screenshot: resize to max 1000px height, quality 80
-    const compressedPaymentBuffer = await sharp(paymentFile.buffer)
-      .resize({ width: 1000, height: 1400, fit: 'inside', withoutEnlargement: true })
-      .jpeg({ quality: 80 })
-      .toBuffer();
+    let compressedPaymentBuffer;
+    try {
+      compressedPaymentBuffer = await sharp(paymentFile.buffer)
+        .rotate()
+        .resize({ width: 1000, height: 1400, fit: 'inside', withoutEnlargement: true })
+        .jpeg({ quality: 80 })
+        .toBuffer();
+    } catch (payImgErr) {
+      console.warn('[Register] Payment screenshot sharp error:', payImgErr.message);
+      return res.status(400).json({ error: 'પેમેન્ટ સ્ક્રીનશોટ ફોર્મેટ માન્ય નથી. કૃપા કરીને JPG અથવા PNG સ્ક્રીનશોટ અપલોડ કરો.' });
+    }
     const paymentScreenshotBase64 = `data:image/jpeg;base64,${compressedPaymentBuffer.toString('base64')}`;
 
     // 3. Compute active tier & price
     const { activeTier } = calculateActiveTier(registeredCount, setting.tiers);
 
-    // 4. Generate sequential Inquiry ID (starts at CPL-1001)
+    // 4. Generate sequential Inquiry ID
     const nextSeq = await getNextInquiryNumber();
     const inquiryId = `CPL-${nextSeq}`;
 
@@ -320,7 +315,7 @@ router.post('/register', upload.fields([
     setCachedImage(`photo_${inquiryId}`, compressedCouplePhotoBuffer);
     setCachedImage(`receipt_${inquiryId}`, compressedPaymentBuffer);
 
-    // 5. Create Registration document
+    // 5. Create Registration document immediately (no 50s OCR blocking)
     const registration = await Registration.create({
       inquiryId,
       husbandName: husbandName.trim(),
@@ -329,13 +324,43 @@ router.post('/register', upload.fields([
       phoneNumber: cleanPhone,
       couplePhoto: couplePhotoBase64,
       paymentScreenshot: paymentScreenshotBase64,
-      utr: ocrResult.utr || '',
-      payeeNameFromReceipt: ocrResult.payeeName || 'Not detected',
+      utr: '',
+      payeeNameFromReceipt: 'Checking...',
       tier: activeTier.tierNumber,
       tierName: activeTier.name,
       amount: activeTier.price,
       status: 'pending',
-      ocrWarning: ocrResult.ocrWarning || ''
+      ocrWarning: ''
+    });
+
+    // 6. Run Tesseract OCR in background so user never gets timeout errors
+    setImmediate(async () => {
+      try {
+        const ocrResult = await validatePaymentScreenshot(compressedPaymentBuffer);
+        let warning = ocrResult.ocrWarning || '';
+        if (ocrResult.utr) {
+          const dup = await Registration.findOne({
+            utr: ocrResult.utr,
+            inquiryId: { $ne: inquiryId },
+            status: { $ne: 'rejected' }
+          }).select('inquiryId').lean();
+          if (dup) {
+            warning = `⚠️ સમાન UTR (${ocrResult.utr}) અગાઉ ${dup.inquiryId} માં જોવા મળેલ છે — કૃપા કરીને મેન્યુઅલી તપાસો.`;
+          }
+        }
+        await Registration.updateOne(
+          { inquiryId },
+          {
+            $set: {
+              utr: ocrResult.utr || '',
+              payeeNameFromReceipt: ocrResult.payeeName || 'Not detected',
+              ocrWarning: warning
+            }
+          }
+        );
+      } catch (bgErr) {
+        console.warn(`[Register] Background OCR failed for ${inquiryId}:`, bgErr.message);
+      }
     });
 
     console.log(`[Register] Successfully registered couple: ${inquiryId} - ${husbandName} & ${wifeName} ${surname} at ₹${activeTier.price}`);

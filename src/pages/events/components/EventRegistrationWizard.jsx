@@ -141,12 +141,19 @@ export default function EventRegistrationWizard({ isEmbedded = false, onComplete
     }
   };
 
+  const isValidImageFile = (file) => {
+    if (!file) return false;
+    if (file.type && file.type.startsWith('image/')) return true;
+    return /\.(png|jpe?g|webp|heic|heif|gif|bmp)$/i.test(file.name || '');
+  };
+
   // Handle Couple Photo selection with fast compression & preview
   const handleCouplePhotoChange = async (e) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
 
-    if (!file.type.startsWith('image/')) {
+    if (!isValidImageFile(file)) {
       setErrors((prev) => ({ ...prev, couplePhoto: 'કૃપા કરીને માન્ય ઈમેજ ફાઈલ (PNG/JPG) પસંદ કરો.' }));
       return;
     }
@@ -170,9 +177,10 @@ export default function EventRegistrationWizard({ isEmbedded = false, onComplete
   // Handle Payment Screenshot selection
   const handlePaymentScreenshotChange = async (e) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
 
-    if (!file.type.startsWith('image/')) {
+    if (!isValidImageFile(file)) {
       setErrors((prev) => ({ ...prev, paymentScreenshot: 'કૃપા કરીને માન્ય સ્ક્રીનશોટ ઈમેજ (PNG/JPG) પસંદ કરો.' }));
       return;
     }
@@ -280,7 +288,7 @@ export default function EventRegistrationWizard({ isEmbedded = false, onComplete
       const res = await fetchWithTimeout(`${API_BASE}/register`, {
         method: 'POST',
         body: formData
-      }, 50000);
+      }, 90000);
 
       const json = await res.json();
 
@@ -900,7 +908,7 @@ export default function EventRegistrationWizard({ isEmbedded = false, onComplete
                     ref={receiptInputRef}
                     type="file"
                     id="payment-receipt-wizard-file"
-                    accept="image/png, image/jpeg, image/webp"
+                    accept="image/*"
                     onChange={handlePaymentScreenshotChange}
                     className="hidden"
                   />
