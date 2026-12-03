@@ -76,6 +76,9 @@ export default function EventRegistrationWizard({ isEmbedded = false, onComplete
   const [eventData, setEventData] = useState(null);
   const [loadingEvent, setLoadingEvent] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [savingStep1, setSavingStep1] = useState(false);
+  const [draftInquiryId, setDraftInquiryId] = useState('');
+  const [resumedDraftNotice, setResumedDraftNotice] = useState(false);
   const isSubmittingRef = useRef(false);
   const [serverError, setServerError] = useState('');
   const [duplicateInquiryId, setDuplicateInquiryId] = useState('');
@@ -233,9 +236,10 @@ export default function EventRegistrationWizard({ isEmbedded = false, onComplete
     }
   };
 
-  // Step 1 Validation & Transition to Step 2 (NO JUMP TO TOP!)
-  const handleProceedToStep2 = (e) => {
+  // Step 1 Validation, Draft Save (so pending payment is tracked in Admin), & Transition to Step 2
+  const handleProceedToStep2 = async (e) => {
     if (e) e.preventDefault();
+    if (savingStep1) return;
 
     const newErrors = {};
 
@@ -265,7 +269,6 @@ export default function EventRegistrationWizard({ isEmbedded = false, onComplete
 
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
-      // Focus first erroneous field smoothly without jumping to top of page
       if (newErrors.husbandName && husbandInputRef.current) {
         husbandInputRef.current.focus({ preventScroll: true });
       } else if (newErrors.wifeName && wifeInputRef.current) {
@@ -280,11 +283,48 @@ export default function EventRegistrationWizard({ isEmbedded = false, onComplete
 
     setErrors({});
     setServerError('');
-    setStep(2);
+    setDuplicateInquiryId('');
+    setSavingStep1(true);
 
-    // Smoothly ensure wizard top is gently visible without jumping to page top
-    if (wizardRef.current) {
-      wizardRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    try {
+      const formData = new FormData();
+      formData.append('husbandName', husbandName.trim());
+      formData.append('wifeName', wifeName.trim());
+      formData.append('surname', surname.trim());
+      formData.append('phoneNumber', phoneNumber.trim());
+      if (couplePhoto) {
+        formData.append('couplePhoto', couplePhoto);
+      }
+
+      const res = await fetchWithTimeout(`${API_BASE}/register-draft`, {
+        method: 'POST',
+        body: formData
+      }, 45000);
+
+      const json = await res.json();
+
+      if (res.ok && json.success) {
+        setDraftInquiryId(json.data?.inquiryId || '');
+        setResumedDraftNotice(Boolean(json.resumed));
+        setStep(2);
+        if (wizardRef.current) {
+          wizardRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      } else {
+        setServerError(json.error || 'વિગતો સેવ કરવામાં ભૂલ આવી. કૃપા કરીને ફરી પ્રયાસ કરો.');
+        if (json.duplicateInquiryId) {
+          setDuplicateInquiryId(json.duplicateInquiryId);
+        }
+      }
+    } catch (err) {
+      console.error('[EventWizard] Step 1 draft save warning:', err);
+      // Do not trap user if network hiccups — allow proceeding to Step 2
+      setStep(2);
+      if (wizardRef.current) {
+        wizardRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    } finally {
+      setSavingStep1(false);
     }
   };
 
@@ -689,11 +729,20 @@ export default function EventRegistrationWizard({ isEmbedded = false, onComplete
             <div className="pt-3">
               <button
                 type="submit"
-                disabled={isSoldOut || isCompressingPhoto}
+                disabled={isSoldOut || isCompressingPhoto || savingStep1}
                 className="w-full py-4 rounded-2xl bg-gradient-to-r from-rose-700 via-rose-600 to-amber-700 hover:from-rose-800 hover:to-amber-800 text-white font-black text-base sm:text-lg flex items-center justify-center gap-2 shadow-xl shadow-rose-700/25 active:scale-[0.99] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <span>આગળ વધો અને પેમેન્ટ કરો (₹{currentPrice})</span>
-                <ArrowRight className="w-5 h-5 stroke-[3]" />
+                {savingStep1 ? (
+                  <>
+                    <RefreshCw className="w-5 h-5 animate-spin" />
+                    <span>વિગતો સેવ થઈ રહી છે...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>આગળ વધો અને પેમેન્ટ કરો (₹{currentPrice})</span>
+                    <ArrowRight className="w-5 h-5 stroke-[3]" />
+                  </>
+                )}
               </button>
               <div className="text-center mt-2">
                 <span className="text-[11px] text-stone-500 font-medium">
@@ -734,6 +783,24 @@ export default function EventRegistrationWizard({ isEmbedded = false, onComplete
               <span>વિગતો સુધારો</span>
             </button>
           </div>
+
+          {/* Draft / Resumed Notice */}
+          {draftInquiryId && (
+            <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 text-xs text-emerald-950 flex items-start gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+              <div className="leading-relaxed">
+                {resumedDraftNotice ? (
+                  <>
+                    <strong>અગાઉની અધૂરી નોંધણી મળી છે ({draftInquiryId}):</strong> જો તમે પેમેન્ટ કરી દીધું હોય તો નીચે તમારો પેમેન્ટ સ્ક્રીનશોટ અપલોડ કરીને સબમિટ કરો.
+                  </>
+                ) : (
+                  <>
+                    <strong>તમારી વિગતો સેવ થઈ ગઈ છે (ID: {draftInquiryId}):</strong> હવે નીચે UPI થી પેમેન્ટ કરીને સક્સેસ સ્ક્રીનશોટ અપલોડ કરો.
+                  </>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Amount & Active Tier Highlight */}
           <div className="bg-gradient-to-r from-rose-50/80 via-amber-50/60 to-rose-50/80 border border-rose-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-2xs">

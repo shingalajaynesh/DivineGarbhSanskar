@@ -222,7 +222,138 @@ router.get('/event', async (req, res) => {
   }
 });
 
-// 2. POST /api/register - Couple registration with OCR fraud verification
+// 2a. POST /api/register-draft - Save couple details at Step 1 (or resume existing no-screenshot draft by phone)
+router.post('/register-draft', upload.fields([
+  { name: 'couplePhoto', maxCount: 1 }
+]), async (req, res) => {
+  try {
+    const { husbandName, wifeName, surname, phoneNumber } = req.body;
+
+    if (!husbandName || !wifeName || !surname || !phoneNumber) {
+      return res.status(400).json({ error: 'પતિનું નામ, પત્નીનું નામ, અટક અને મોબાઇલ નંબર જરૂરી છે.' });
+    }
+
+    const cleanPhone = normalizeIndianPhone(phoneNumber);
+    if (cleanPhone.length !== 10) {
+      return res.status(400).json({ error: 'કૃપા કરીને માન્ય ૧૦ આંકડાનો મોબાઇલ નંબર દાખલ કરો.' });
+    }
+
+    const couplePhotoFile = req.files && req.files['couplePhoto'] ? req.files['couplePhoto'][0] : null;
+    const setting = await getOrCreateEventSetting();
+
+    // Check if phone already has an active registration
+    const existingByPhone = await Registration.findOne({
+      phoneNumber: cleanPhone,
+      status: { $ne: 'rejected' }
+    });
+
+    if (existingByPhone) {
+      const hasScreenshot = Boolean(existingByPhone.paymentScreenshot && existingByPhone.paymentScreenshot.trim().length > 0);
+      if (hasScreenshot) {
+        return res.status(409).json({
+          error: `આ મોબાઇલ નંબર (${cleanPhone}) પર પહેલેથી જ રજીસ્ટ્રેશન અને પેમેન્ટ (${existingByPhone.inquiryId}) સબમિટ થયેલ છે. કૃપા કરીને ઉપર "સ્ટેટસ" બટનથી તમારો પાસ તપાસો.`,
+          duplicateInquiryId: existingByPhone.inquiryId
+        });
+      }
+
+      // Resume existing draft that has NO payment screenshot yet
+      existingByPhone.husbandName = husbandName.trim();
+      existingByPhone.wifeName = wifeName.trim();
+      existingByPhone.surname = surname.trim();
+
+      if (couplePhotoFile) {
+        try {
+          const compressedCouplePhotoBuffer = await sharp(couplePhotoFile.buffer)
+            .rotate()
+            .resize({ width: 800, height: 800, fit: 'inside', withoutEnlargement: true })
+            .jpeg({ quality: 80 })
+            .toBuffer();
+          existingByPhone.couplePhoto = `data:image/jpeg;base64,${compressedCouplePhotoBuffer.toString('base64')}`;
+          setCachedImage(`photo_${existingByPhone.inquiryId}`, compressedCouplePhotoBuffer);
+        } catch (imgErr) {
+          console.warn('[Register-Draft] Photo update warning:', imgErr.message);
+        }
+      }
+
+      await existingByPhone.save();
+      console.log(`[Register-Draft] Resumed no-screenshot entry: ${existingByPhone.inquiryId} (${cleanPhone})`);
+
+      return res.status(200).json({
+        success: true,
+        resumed: true,
+        data: {
+          inquiryId: existingByPhone.inquiryId,
+          tier: existingByPhone.tier,
+          amount: existingByPhone.amount,
+          status: existingByPhone.status
+        }
+      });
+    }
+
+    if (!couplePhotoFile) {
+      return res.status(400).json({ error: 'કપલ ફોટો (Couple Photo) અપલોડ કરવો ફરજિયાત છે.' });
+    }
+
+    const registeredCount = await Registration.countDocuments({ status: { $ne: 'rejected' } });
+    if (registeredCount >= setting.totalCoupleCapacity) {
+      return res.status(400).json({ error: 'દિલગીર છીએ, આ ઇવેન્ટના તમામ કપલ સ્લોટ બુક થઈ ચૂક્યા છે!' });
+    }
+
+    let compressedCouplePhotoBuffer;
+    try {
+      compressedCouplePhotoBuffer = await sharp(couplePhotoFile.buffer)
+        .rotate()
+        .resize({ width: 800, height: 800, fit: 'inside', withoutEnlargement: true })
+        .jpeg({ quality: 80 })
+        .toBuffer();
+    } catch (imgErr) {
+      console.warn('[Register-Draft] Couple photo sharp error:', imgErr.message);
+      return res.status(400).json({ error: 'કપલ ફોટો ફોર્મેટ માન્ય નથી. કૃપા કરીને JPG અથવા PNG ફોટો અપલોડ કરો.' });
+    }
+    const couplePhotoBase64 = `data:image/jpeg;base64,${compressedCouplePhotoBuffer.toString('base64')}`;
+
+    const { activeTier } = calculateActiveTier(registeredCount, setting.tiers);
+    const nextSeq = await getNextInquiryNumber();
+    const inquiryId = `CPL-${nextSeq}`;
+
+    setCachedImage(`photo_${inquiryId}`, compressedCouplePhotoBuffer);
+
+    const registration = await Registration.create({
+      inquiryId,
+      husbandName: husbandName.trim(),
+      wifeName: wifeName.trim(),
+      surname: surname.trim(),
+      phoneNumber: cleanPhone,
+      couplePhoto: couplePhotoBase64,
+      paymentScreenshot: '',
+      utr: '',
+      payeeNameFromReceipt: 'No Screenshot Uploaded',
+      tier: activeTier.tierNumber,
+      tierName: activeTier.name,
+      amount: activeTier.price,
+      status: 'pending',
+      ocrWarning: 'પેમેન્ટ સ્ક્રીનશોટ અપલોડ થયેલ નથી (Payment Pending)'
+    });
+
+    console.log(`[Register-Draft] Saved Step 1 pending entry: ${inquiryId} - ${husbandName} & ${wifeName} ${surname} (${cleanPhone})`);
+
+    res.status(201).json({
+      success: true,
+      resumed: false,
+      data: {
+        inquiryId: registration.inquiryId,
+        tier: registration.tier,
+        amount: registration.amount,
+        status: registration.status
+      }
+    });
+  } catch (err) {
+    console.error('[API /register-draft] Error:', err);
+    res.status(500).json({ error: 'વિગતો સેવ કરવામાં સર્વર એરર આવી: ' + err.message });
+  }
+});
+
+// 2b. POST /api/register - Attach payment screenshot to draft or create complete registration
 router.post('/register', upload.fields([
   { name: 'couplePhoto', maxCount: 1 },
   { name: 'paymentScreenshot', maxCount: 1 }
@@ -239,13 +370,14 @@ router.post('/register', upload.fields([
       return res.status(400).json({ error: 'કૃપા કરીને માન્ય ૧૦ આંકડાનો મોબાઇલ નંબર દાખલ કરો.' });
     }
 
-    // Prevent duplicate active registration for the same mobile number
+    // Check existing active registration for the same mobile number
     const existingByPhone = await Registration.findOne({
       phoneNumber: cleanPhone,
       status: { $ne: 'rejected' }
-    }).select('inquiryId status').lean();
+    });
 
-    if (existingByPhone) {
+    const hasExistingScreenshot = Boolean(existingByPhone?.paymentScreenshot && existingByPhone.paymentScreenshot.trim().length > 0);
+    if (existingByPhone && hasExistingScreenshot) {
       return res.status(409).json({
         error: `આ મોબાઇલ નંબર (${cleanPhone}) પર પહેલેથી જ રજીસ્ટ્રેશન (${existingByPhone.inquiryId}) થયેલ છે. કૃપા કરીને ઉપર "સ્ટેટસ" બટનથી તમારો પાસ તપાસો.`,
         duplicateInquiryId: existingByPhone.inquiryId
@@ -256,17 +388,17 @@ router.post('/register', upload.fields([
     const couplePhotoFile = req.files && req.files['couplePhoto'] ? req.files['couplePhoto'][0] : null;
     const paymentFile = req.files && req.files['paymentScreenshot'] ? req.files['paymentScreenshot'][0] : null;
 
-    if (!couplePhotoFile) {
+    if (!couplePhotoFile && !existingByPhone?.couplePhoto) {
       return res.status(400).json({ error: 'કપલ ફોટો (Couple Photo) અપલોડ કરવો ફરજિયાત છે.' });
     }
     if (!paymentFile) {
       return res.status(400).json({ error: 'પેમેન્ટનો સક્સેસ સ્ક્રીનશોટ (Receipt) અપલોડ કરવો ફરજિયાત છે.' });
     }
 
-    // Check capacity
+    // Check capacity (only if creating a brand new record)
     const setting = await getOrCreateEventSetting();
     const registeredCount = await Registration.countDocuments({ status: { $ne: 'rejected' } });
-    if (registeredCount >= setting.totalCoupleCapacity) {
+    if (!existingByPhone && registeredCount >= setting.totalCoupleCapacity) {
       return res.status(400).json({ error: 'દિલગીર છીએ, આ ઇવેન્ટના તમામ ૨૫૦ કપલના સ્લોટ બુક થઈ ચૂક્યા છે!' });
     }
 
@@ -278,18 +410,23 @@ router.post('/register', upload.fields([
     }
 
     // 2. Compress and prepare images for direct reliable storage in MongoDB
-    let compressedCouplePhotoBuffer;
-    try {
-      compressedCouplePhotoBuffer = await sharp(couplePhotoFile.buffer)
-        .rotate()
-        .resize({ width: 800, height: 800, fit: 'inside', withoutEnlargement: true })
-        .jpeg({ quality: 80 })
-        .toBuffer();
-    } catch (imgErr) {
-      console.warn('[Register] Couple photo sharp fallback:', imgErr.message);
-      return res.status(400).json({ error: 'કપલ ફોટો ફોર્મેટ માન્ય નથી. કૃપા કરીને JPG અથવા PNG ફોટો અપલોડ કરો.' });
+    let couplePhotoBase64 = existingByPhone?.couplePhoto || '';
+    let compressedCouplePhotoBuffer = null;
+    if (couplePhotoFile) {
+      try {
+        compressedCouplePhotoBuffer = await sharp(couplePhotoFile.buffer)
+          .rotate()
+          .resize({ width: 800, height: 800, fit: 'inside', withoutEnlargement: true })
+          .jpeg({ quality: 80 })
+          .toBuffer();
+        couplePhotoBase64 = `data:image/jpeg;base64,${compressedCouplePhotoBuffer.toString('base64')}`;
+      } catch (imgErr) {
+        console.warn('[Register] Couple photo sharp fallback:', imgErr.message);
+        if (!couplePhotoBase64) {
+          return res.status(400).json({ error: 'કપલ ફોટો ફોર્મેટ માન્ય નથી. કૃપા કરીને JPG અથવા PNG ફોટો અપલોડ કરો.' });
+        }
+      }
     }
-    const couplePhotoBase64 = `data:image/jpeg;base64,${compressedCouplePhotoBuffer.toString('base64')}`;
 
     let compressedPaymentBuffer;
     try {
@@ -304,34 +441,48 @@ router.post('/register', upload.fields([
     }
     const paymentScreenshotBase64 = `data:image/jpeg;base64,${compressedPaymentBuffer.toString('base64')}`;
 
-    // 3. Compute active tier & price
-    const { activeTier } = calculateActiveTier(registeredCount, setting.tiers);
+    let registration;
+    let inquiryId;
 
-    // 4. Generate sequential Inquiry ID
-    const nextSeq = await getNextInquiryNumber();
-    const inquiryId = `CPL-${nextSeq}`;
+    if (existingByPhone) {
+      // Attach payment screenshot to the existing Step 1 draft
+      inquiryId = existingByPhone.inquiryId;
+      existingByPhone.husbandName = husbandName.trim();
+      existingByPhone.wifeName = wifeName.trim();
+      existingByPhone.surname = surname.trim();
+      existingByPhone.couplePhoto = couplePhotoBase64;
+      existingByPhone.paymentScreenshot = paymentScreenshotBase64;
+      existingByPhone.payeeNameFromReceipt = 'Checking...';
+      existingByPhone.ocrWarning = '';
+      existingByPhone.status = 'pending';
+      registration = await existingByPhone.save();
+    } else {
+      const { activeTier } = calculateActiveTier(registeredCount, setting.tiers);
+      const nextSeq = await getNextInquiryNumber();
+      inquiryId = `CPL-${nextSeq}`;
 
-    // Warm high-speed in-memory image cache
-    setCachedImage(`photo_${inquiryId}`, compressedCouplePhotoBuffer);
+      registration = await Registration.create({
+        inquiryId,
+        husbandName: husbandName.trim(),
+        wifeName: wifeName.trim(),
+        surname: surname.trim(),
+        phoneNumber: cleanPhone,
+        couplePhoto: couplePhotoBase64,
+        paymentScreenshot: paymentScreenshotBase64,
+        utr: '',
+        payeeNameFromReceipt: 'Checking...',
+        tier: activeTier.tierNumber,
+        tierName: activeTier.name,
+        amount: activeTier.price,
+        status: 'pending',
+        ocrWarning: ''
+      });
+    }
+
+    if (compressedCouplePhotoBuffer) {
+      setCachedImage(`photo_${inquiryId}`, compressedCouplePhotoBuffer);
+    }
     setCachedImage(`receipt_${inquiryId}`, compressedPaymentBuffer);
-
-    // 5. Create Registration document immediately (no 50s OCR blocking)
-    const registration = await Registration.create({
-      inquiryId,
-      husbandName: husbandName.trim(),
-      wifeName: wifeName.trim(),
-      surname: surname.trim(),
-      phoneNumber: cleanPhone,
-      couplePhoto: couplePhotoBase64,
-      paymentScreenshot: paymentScreenshotBase64,
-      utr: '',
-      payeeNameFromReceipt: 'Checking...',
-      tier: activeTier.tierNumber,
-      tierName: activeTier.name,
-      amount: activeTier.price,
-      status: 'pending',
-      ocrWarning: ''
-    });
 
     // 6. Run Tesseract OCR in background so user never gets timeout errors
     setImmediate(async () => {
@@ -470,6 +621,17 @@ router.get('/admin/registrations', requireAdmin, async (req, res) => {
         filter.isFlaggedFake = true;
       } else if (status === 'manual') {
         filter.isManualEntry = true;
+      } else if (status === 'no-receipt') {
+        filter.status = 'pending';
+        filter.$and = [
+          {
+            $or: [
+              { paymentScreenshot: '' },
+              { paymentScreenshot: { $exists: false } },
+              { paymentScreenshot: null }
+            ]
+          }
+        ];
       } else {
         filter.status = status;
       }
@@ -515,6 +677,19 @@ router.get('/admin/registrations', requireAdmin, async (req, res) => {
             revenue: [{ $match: { status: 'approved' } }, { $group: { _id: null, totalRevenue: { $sum: '$amount' } } }],
             flaggedFake: [{ $match: { isFlaggedFake: true } }, { $count: 'count' }],
             manualEntries: [{ $match: { isManualEntry: true } }, { $count: 'count' }],
+            noReceipt: [
+              {
+                $match: {
+                  status: 'pending',
+                  $or: [
+                    { paymentScreenshot: '' },
+                    { paymentScreenshot: { $exists: false } },
+                    { paymentScreenshot: null }
+                  ]
+                }
+              },
+              { $count: 'count' }
+            ],
             total: [{ $count: 'count' }]
           }
         }
@@ -562,6 +737,7 @@ router.get('/admin/registrations', requireAdmin, async (req, res) => {
     const totalRevenue = statsAgg?.revenue?.[0]?.totalRevenue || 0;
     const flaggedCount = statsAgg?.flaggedFake?.[0]?.count || 0;
     const manualCount = statsAgg?.manualEntries?.[0]?.count || 0;
+    const noReceiptCount = statsAgg?.noReceipt?.[0]?.count || 0;
 
     res.json({
       success: true,
@@ -569,6 +745,7 @@ router.get('/admin/registrations', requireAdmin, async (req, res) => {
         total: totalCount,
         approved: approvedCount,
         pending: pendingCount,
+        noReceipt: noReceiptCount,
         rejected: rejectedCount,
         checkedIn: checkedInCount,
         flagged: flaggedCount,

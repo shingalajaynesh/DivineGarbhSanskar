@@ -967,6 +967,7 @@ export default function EventAdminPage({ defaultRole }) {
                 {[
                   { key: 'all', label: 'બધા', count: stats.total },
                   { key: 'pending', label: 'બાકી', count: stats.pending },
+                  { key: 'no-receipt', label: 'સ્ક્રીનશોટ બાકી', count: stats.noReceipt || 0 },
                   { key: 'approved', label: 'એપ્રુવ્ડ', count: stats.approved },
                   { key: 'rejected', label: 'રિજેક્ટ', count: stats.rejected }
                 ].map((f) => (
@@ -1204,6 +1205,11 @@ export default function EventAdminPage({ defaultRole }) {
                                 Manual
                               </span>
                             )}
+                            {item.status === 'pending' && !item.hasReceipt && (
+                              <span className="text-[9px] font-bold uppercase px-1.5 py-0.2 rounded bg-rose-100 text-rose-800 border border-rose-300">
+                                No Screenshot
+                              </span>
+                            )}
                             {item.isFlaggedFake && (
                               <span className="text-[9px] font-bold uppercase px-1.5 py-0.2 rounded bg-red-100 text-red-700 border border-red-200">
                                 Fake
@@ -1318,7 +1324,11 @@ export default function EventAdminPage({ defaultRole }) {
                           {filteredRegistrations.map((item) => (
                             <tr
                               key={item.inquiryId}
-                              className="hover:bg-slate-50/80 transition-colors"
+                              className={`transition-colors ${
+                                item.status === 'pending' && !item.hasReceipt
+                                  ? 'bg-rose-50/60 hover:bg-rose-50'
+                                  : 'hover:bg-slate-50/80'
+                              }`}
                             >
                               {/* 1. Couple & Contact Details */}
                               <td className="py-2.5 px-3.5">
@@ -1378,7 +1388,12 @@ export default function EventAdminPage({ defaultRole }) {
                                           Manual
                                         </span>
                                       )}
-                                      {item.isFlaggedFake && (
+                                      {item.status === 'pending' && !item.hasReceipt && (
+                              <span className="text-[9px] font-bold uppercase px-1.5 py-0.2 rounded bg-rose-100 text-rose-800 border border-rose-300">
+                                No Screenshot
+                              </span>
+                            )}
+                            {item.isFlaggedFake && (
                                         <span className="text-[9px] font-bold uppercase px-1 py-0.2 rounded bg-red-100 text-red-700">
                                           Fake
                                         </span>
@@ -1452,12 +1467,14 @@ export default function EventAdminPage({ defaultRole }) {
                                     ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                                     : item.status === 'rejected'
                                     ? 'bg-red-50 text-red-700 border border-red-200'
+                                    : !item.hasReceipt
+                                    ? 'bg-rose-100 text-rose-800 border border-rose-300'
                                     : 'bg-amber-50 text-amber-800 border border-amber-200'
                                 }`}>
                                   <span className={`w-1.5 h-1.5 rounded-full ${
-                                    item.status === 'approved' ? 'bg-emerald-500' : item.status === 'rejected' ? 'bg-red-500' : 'bg-amber-500'
+                                    item.status === 'approved' ? 'bg-emerald-500' : item.status === 'rejected' ? 'bg-red-500' : !item.hasReceipt ? 'bg-rose-600' : 'bg-amber-500'
                                   }`} />
-                                  <span>{item.status}</span>
+                                  <span>{item.status === 'pending' && !item.hasReceipt ? 'NO SCREENSHOT' : item.status}</span>
                                 </span>
                               </td>
 
