@@ -23,7 +23,7 @@ const getOcrWorker = async () => {
 
 export const checkQrCodeOnly = async (imageBuffer) => {
   try {
-    const { data, info } = await sharp(imageBuffer)
+    const { data, info } = await sharp(imageBuffer, { failOn: 'none' })
       .resize({ width: 600, withoutEnlargement: true })
       .raw()
       .ensureAlpha()
@@ -33,16 +33,18 @@ export const checkQrCodeOnly = async (imageBuffer) => {
     if (qrResult && qrResult.data) {
       const qrData = qrResult.data.toLowerCase();
       if (qrData.includes('upi://pay') || qrData.includes('upi://')) {
+        // Flag for Admin review instead of blocking legitimate paying users
         return {
-          valid: false,
-          error: 'તમે પેમેન્ટનો QR કોડ અપલોડ કર્યો છે. કૃપા કરીને પેમેન્ટ થયા પછીનો સક્સેસ સ્ક્રીનશોટ (Receipt) અપલોડ કરો!'
+          valid: true,
+          hasUpiQr: true,
+          warning: '⚠️ સ્ક્રીનશોટમાં UPI QR કોડ દેખાયો છે — કૃપા કરીને રસીદ મેન્યુઅલી તપાસો.'
         };
       }
     }
   } catch (qrErr) {
     console.warn('[OCR Service] jsQR inspection warning:', qrErr.message);
   }
-  return { valid: true };
+  return { valid: true, hasUpiQr: false };
 };
 
 export const validatePaymentScreenshot = async (imageBuffer) => {

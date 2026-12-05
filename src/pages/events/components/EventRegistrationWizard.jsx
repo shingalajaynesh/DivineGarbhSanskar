@@ -301,7 +301,13 @@ export default function EventRegistrationWizard({ isEmbedded = false, onComplete
         body: formData
       }, 45000);
 
-      const json = await res.json();
+      const rawText = await res.text();
+      let json = {};
+      try {
+        json = rawText ? JSON.parse(rawText) : {};
+      } catch {
+        json = {};
+      }
 
       if (res.ok && json.success) {
         setDraftInquiryId(json.data?.inquiryId || '');
@@ -353,7 +359,9 @@ export default function EventRegistrationWizard({ isEmbedded = false, onComplete
       formData.append('wifeName', wifeName.trim());
       formData.append('surname', surname.trim());
       formData.append('phoneNumber', phoneNumber.trim());
-      formData.append('couplePhoto', couplePhoto);
+      if (!draftInquiryId && couplePhoto) {
+        formData.append('couplePhoto', couplePhoto);
+      }
       formData.append('paymentScreenshot', paymentScreenshot);
 
       const res = await fetchWithTimeout(`${API_BASE}/register`, {
@@ -361,7 +369,13 @@ export default function EventRegistrationWizard({ isEmbedded = false, onComplete
         body: formData
       }, 90000);
 
-      const json = await res.json();
+      const rawText = await res.text();
+      let json = {};
+      try {
+        json = rawText ? JSON.parse(rawText) : {};
+      } catch {
+        throw new Error('સર્વર હાલમાં વ્યસ્ત છે. કૃપા કરીને ૧૦ સેકન્ડ પછી ફરી સબમિટ બટન દબાવો.');
+      }
 
       if (res.ok && json.success) {
         setSubmissionResult(json.data);

@@ -263,7 +263,7 @@ router.post('/register-draft', upload.fields([
 
       if (couplePhotoFile) {
         try {
-          const compressedCouplePhotoBuffer = await sharp(couplePhotoFile.buffer)
+          const compressedCouplePhotoBuffer = await sharp(couplePhotoFile.buffer, { failOn: 'none' })
             .rotate()
             .resize({ width: 800, height: 800, fit: 'inside', withoutEnlargement: true })
             .jpeg({ quality: 80 })
@@ -301,16 +301,17 @@ router.post('/register-draft', upload.fields([
 
     let compressedCouplePhotoBuffer;
     try {
-      compressedCouplePhotoBuffer = await sharp(couplePhotoFile.buffer)
+      compressedCouplePhotoBuffer = await sharp(couplePhotoFile.buffer, { failOn: 'none' })
         .rotate()
         .resize({ width: 800, height: 800, fit: 'inside', withoutEnlargement: true })
         .jpeg({ quality: 80 })
         .toBuffer();
     } catch (imgErr) {
-      console.warn('[Register-Draft] Couple photo sharp error:', imgErr.message);
-      return res.status(400).json({ error: 'કપલ ફોટો ફોર્મેટ માન્ય નથી. કૃપા કરીને JPG અથવા PNG ફોટો અપલોડ કરો.' });
+      console.warn('[Register-Draft] Couple photo sharp fallback:', imgErr.message);
+      compressedCouplePhotoBuffer = couplePhotoFile.buffer;
     }
-    const couplePhotoBase64 = `data:image/jpeg;base64,${compressedCouplePhotoBuffer.toString('base64')}`;
+    const coupleMime = compressedCouplePhotoBuffer === couplePhotoFile.buffer ? (couplePhotoFile.mimetype || 'image/jpeg') : 'image/jpeg';
+    const couplePhotoBase64 = `data:${coupleMime};base64,${compressedCouplePhotoBuffer.toString('base64')}`;
 
     const { activeTier } = calculateActiveTier(registeredCount, setting.tiers);
     const nextSeq = await getNextInquiryNumber();
@@ -402,19 +403,15 @@ router.post('/register', upload.fields([
       return res.status(400).json({ error: 'દિલગીર છીએ, આ ઇવેન્ટના તમામ ૨૫૦ કપલના સ્લોટ બુક થઈ ચૂક્યા છે!' });
     }
 
-    // 1. Fast QR-only check on payment screenshot (<20ms; prevents uploading UPI QR instead of receipt)
+    // 1. Fast QR-only check on payment screenshot (flags for admin instead of blocking paying users)
     const qrCheck = await checkQrCodeOnly(paymentFile.buffer);
-    if (!qrCheck.valid) {
-      console.warn(`[Register] QR uploaded instead of receipt: ${qrCheck.error}`);
-      return res.status(400).json({ error: qrCheck.error });
-    }
 
     // 2. Compress and prepare images for direct reliable storage in MongoDB
     let couplePhotoBase64 = existingByPhone?.couplePhoto || '';
     let compressedCouplePhotoBuffer = null;
     if (couplePhotoFile) {
       try {
-        compressedCouplePhotoBuffer = await sharp(couplePhotoFile.buffer)
+        compressedCouplePhotoBuffer = await sharp(couplePhotoFile.buffer, { failOn: 'none' })
           .rotate()
           .resize({ width: 800, height: 800, fit: 'inside', withoutEnlargement: true })
           .jpeg({ quality: 80 })
@@ -423,23 +420,26 @@ router.post('/register', upload.fields([
       } catch (imgErr) {
         console.warn('[Register] Couple photo sharp fallback:', imgErr.message);
         if (!couplePhotoBase64) {
-          return res.status(400).json({ error: 'કપલ ફોટો ફોર્મેટ માન્ય નથી. કૃપા કરીને JPG અથવા PNG ફોટો અપલોડ કરો.' });
+          compressedCouplePhotoBuffer = couplePhotoFile.buffer;
+          couplePhotoBase64 = `data:${couplePhotoFile.mimetype || 'image/jpeg'};base64,${couplePhotoFile.buffer.toString('base64')}`;
         }
       }
     }
 
     let compressedPaymentBuffer;
+    let paymentMime = 'image/jpeg';
     try {
-      compressedPaymentBuffer = await sharp(paymentFile.buffer)
+      compressedPaymentBuffer = await sharp(paymentFile.buffer, { failOn: 'none' })
         .rotate()
         .resize({ width: 1000, height: 1400, fit: 'inside', withoutEnlargement: true })
         .jpeg({ quality: 80 })
         .toBuffer();
     } catch (payImgErr) {
-      console.warn('[Register] Payment screenshot sharp error:', payImgErr.message);
-      return res.status(400).json({ error: 'પેમેન્ટ સ્ક્રીનશોટ ફોર્મેટ માન્ય નથી. કૃપા કરીને JPG અથવા PNG સ્ક્રીનશોટ અપલોડ કરો.' });
+      console.warn('[Register] Payment screenshot sharp fallback (storing raw):', payImgErr.message);
+      compressedPaymentBuffer = paymentFile.buffer;
+      paymentMime = paymentFile.mimetype || 'image/jpeg';
     }
-    const paymentScreenshotBase64 = `data:image/jpeg;base64,${compressedPaymentBuffer.toString('base64')}`;
+    const paymentScreenshotBase64 = `data:${paymentMime};base64,${compressedPaymentBuffer.toString('base64')}`;
 
     let registration;
     let inquiryId;
@@ -453,7 +453,7 @@ router.post('/register', upload.fields([
       existingByPhone.couplePhoto = couplePhotoBase64;
       existingByPhone.paymentScreenshot = paymentScreenshotBase64;
       existingByPhone.payeeNameFromReceipt = 'Checking...';
-      existingByPhone.ocrWarning = '';
+      existingByPhone.ocrWarning = qrCheck.hasUpiQr ? qrCheck.warning : '';
       existingByPhone.status = 'pending';
       registration = await existingByPhone.save();
     } else {
@@ -475,7 +475,7 @@ router.post('/register', upload.fields([
         tierName: activeTier.name,
         amount: activeTier.price,
         status: 'pending',
-        ocrWarning: ''
+        ocrWarning: qrCheck.hasUpiQr ? qrCheck.warning : ''
       });
     }
 
