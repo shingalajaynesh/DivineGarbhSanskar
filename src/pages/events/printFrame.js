@@ -2,7 +2,7 @@
  * Print photo frame (same model as Ek Duje Ke Liye's Frame Review):
  * the couple photo is drawn first, then the frame PNG (transparent window + event caption) on top.
  *
- * Frame source: E:\PDF\04_Event_Projects\2026-12-19_Divy_Garbhyatra_Surat (print_logo.html + build script).
+ * Frame source: E:\PDF\04_Event_Projects\2026-12-19_Divy_Garbhyatra_Surat (paper border + small round Divine logo, bottom-middle).
  * Photo window = 8% inset on every side. Offsets are stored in 768x1024 reference pixels.
  */
 
