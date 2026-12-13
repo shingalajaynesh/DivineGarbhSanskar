@@ -99,6 +99,16 @@ const RegistrationSchema = new mongoose.Schema({
   ocrWarning: {
     type: String,
     default: ''
+  },
+  // Print photo frame: how the couple photo sits under the frame PNG, and print/export status
+  frame: {
+    zoom: { type: Number, default: 1 },
+    offsetX: { type: Number, default: 0 },
+    offsetY: { type: Number, default: 0 },
+    rotate: { type: Number, default: 0 },
+    adjusted: { type: Boolean, default: false },
+    exportedAt: { type: Date, default: null },
+    exportCount: { type: Number, default: 0 }
   }
 }, {
   timestamps: true

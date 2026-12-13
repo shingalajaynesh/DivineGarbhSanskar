@@ -14,6 +14,7 @@ import {
 
 import { API_BASE, fetchWithTimeout } from '../../utils/apiConfig';
 import RegistrationEditPanel from './components/RegistrationEditPanel';
+import FrameReviewModal from './components/FrameReviewModal';
 
 // Safely resolve backend asset and API URLs
 const resolveApiUrl = (url) => {
@@ -122,6 +123,7 @@ export default function EventAdminPage({ defaultRole }) {
 
   // Dedicated Couple Photo Lightbox (Blurred background, click outside to close)
   const [couplePhotoModal, setCouplePhotoModal] = useState(null);
+  const [showFrameReview, setShowFrameReview] = useState(false);
 
   // Dedicated Receipt Fullscreen Lightbox (Blurred background, click outside to close)
   const [lightboxImage, setLightboxImage] = useState(null);
@@ -808,6 +810,17 @@ export default function EventAdminPage({ defaultRole }) {
               <Plus className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">+ નવી એન્ટ્રી</span>
               <span className="sm:hidden">ઉમેરો</span>
+            </button>
+
+            {/* Print Photo Frames */}
+            <button
+              type="button"
+              onClick={() => setShowFrameReview(true)}
+              className="px-2.5 sm:px-3 py-1.5 bg-amber-500 hover:bg-amber-600 active:scale-95 text-[#3A0D05] rounded-lg text-xs font-semibold transition-all shadow-2xs flex items-center gap-1 cursor-pointer shrink-0"
+              title="Photo Frame Review & Print"
+            >
+              <Camera className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">ફોટો ફ્રેમ</span>
             </button>
 
             {/* Gate Scanner */}
@@ -2288,6 +2301,13 @@ export default function EventAdminPage({ defaultRole }) {
       {/* ========================================================
           4. DEDICATED COUPLE PHOTO MODAL (BLURRED BACKDROP, CLICK OUTSIDE TO CLOSE)
       ======================================================== */}
+      <FrameReviewModal
+        open={showFrameReview}
+        onClose={() => setShowFrameReview(false)}
+        password={password}
+        resolveUrl={resolveApiUrl}
+      />
+
       {couplePhotoModal && (
         <div
           onClick={() => setCouplePhotoModal(null)}

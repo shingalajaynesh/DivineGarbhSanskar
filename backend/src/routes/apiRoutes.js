@@ -1123,6 +1123,58 @@ router.put('/admin/registrations/:inquiryId', requireAdmin, upload.fields([
   }
 });
 
+// 5i. PUT /api/admin/registrations/:inquiryId/frame - Save photo position under the print frame
+router.put('/admin/registrations/:inquiryId/frame', requireAdmin, async (req, res) => {
+  try {
+    const cleanId = String(req.params.inquiryId || '').trim().toUpperCase();
+    const clamp = (value, min, max, fallback) => {
+      const n = Number(value);
+      return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+    };
+    const zoom = clamp(req.body?.zoom, 0.5, 3, 1);
+    const offsetX = clamp(req.body?.offsetX, -1000, 1000, 0);
+    const offsetY = clamp(req.body?.offsetY, -1000, 1000, 0);
+    const rawRotate = Number(req.body?.rotate);
+    const rotate = Number.isFinite(rawRotate) ? ((Math.round(rawRotate / 90) * 90) % 360 + 360) % 360 : 0;
+    const adjusted = zoom !== 1 || offsetX !== 0 || offsetY !== 0 || rotate !== 0;
+
+    // timestamps:false keeps updatedAt (and so the photo cache version) unchanged
+    const result = await Registration.updateOne(
+      { inquiryId: cleanId },
+      { $set: { 'frame.zoom': zoom, 'frame.offsetX': offsetX, 'frame.offsetY': offsetY, 'frame.rotate': rotate, 'frame.adjusted': adjusted } },
+      { timestamps: false }
+    );
+    if (result.matchedCount === 0) {
+      return res.status(404).json({ error: 'રજીસ્ટ્રેશન મળ્યું નથી.' });
+    }
+    res.json({ success: true, data: { inquiryId: cleanId, frame: { zoom, offsetX, offsetY, rotate, adjusted } } });
+  } catch (err) {
+    console.error('[API PUT /frame] Error:', err);
+    res.status(500).json({ error: 'ફ્રેમ સેટિંગ સેવ કરવામાં ભૂલ આવી.' });
+  }
+});
+
+// 5j. POST /api/admin/frames/mark-exported - Mark framed photos as printed (exported) or back to not printed
+router.post('/admin/frames/mark-exported', requireAdmin, async (req, res) => {
+  try {
+    const ids = Array.isArray(req.body?.ids)
+      ? [...new Set(req.body.ids.map((id) => String(id).trim().toUpperCase()).filter(Boolean))].slice(0, 1000)
+      : [];
+    if (ids.length === 0) {
+      return res.status(400).json({ error: 'કોઈ ઇન્ક્વાયરી પસંદ કરી નથી.' });
+    }
+    const exported = req.body?.exported !== false;
+    const update = exported
+      ? { $set: { 'frame.exportedAt': new Date() }, $inc: { 'frame.exportCount': 1 } }
+      : { $set: { 'frame.exportedAt': null } };
+    const result = await Registration.updateMany({ inquiryId: { $in: ids } }, update, { timestamps: false });
+    res.json({ success: true, data: { matched: result.matchedCount, exported } });
+  } catch (err) {
+    console.error('[API /frames/mark-exported] Error:', err);
+    res.status(500).json({ error: 'પ્રિન્ટ સ્ટેટસ અપડેટ કરવામાં ભૂલ આવી.' });
+  }
+});
+
 // 6. POST /api/admin/registrations/:inquiryId/approve - Approve registration
 router.post('/admin/registrations/:inquiryId/approve', requireAdmin, async (req, res) => {
   try {
