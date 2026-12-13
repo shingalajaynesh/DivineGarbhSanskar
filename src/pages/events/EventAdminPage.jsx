@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 
 import { API_BASE, fetchWithTimeout } from '../../utils/apiConfig';
+import RegistrationEditPanel from './components/RegistrationEditPanel';
 
 // Safely resolve backend asset and API URLs
 const resolveApiUrl = (url) => {
@@ -244,6 +245,7 @@ export default function EventAdminPage({ defaultRole }) {
 
     setLoadingList(true);
     setFetchError('');
+    let fetched = null;
 
     try {
       const params = new URLSearchParams();
@@ -257,6 +259,7 @@ export default function EventAdminPage({ defaultRole }) {
 
       if (res.ok && data.success) {
         setRegistrations(data.registrations || []);
+        fetched = data.registrations || [];
         if (data.stats) {
           setStats(data.stats);
           try { sessionStorage.setItem('divineAdminStats', JSON.stringify(data.stats)); } catch {}
@@ -268,6 +271,19 @@ export default function EventAdminPage({ defaultRole }) {
       setFetchError('સર્વર જોડાણ નિષ્ફળ ગયું.');
     } finally {
       setLoadingList(false);
+    }
+    return fetched;
+  };
+
+  // After admin edits a registration: reload list so photo/receipt URLs and names are fresh
+  const handleRegistrationEdited = async (result) => {
+    showToast(result?.message || 'અપડેટ થઈ ગયું!');
+    const targetId = inspectItem?.inquiryId;
+    const list = await fetchRegistrations();
+    const fresh = list?.find(r => r.inquiryId === targetId);
+    if (fresh) {
+      setInspectItem(prev => (prev && prev.inquiryId === targetId ? { ...prev, ...fresh } : prev));
+      setAdminNoteInput(fresh.adminNotes || '');
     }
   };
 
@@ -2098,6 +2114,14 @@ export default function EventAdminPage({ defaultRole }) {
                       </div>
                     </div>
                   </div>
+
+                  {/* Edit details, replace photo / screenshot, download pass & invitation */}
+                  <RegistrationEditPanel
+                    item={inspectItem}
+                    password={password}
+                    resolveUrl={resolveApiUrl}
+                    onSaved={handleRegistrationEdited}
+                  />
 
                   {/* Transaction & UTR Audit */}
                   <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">

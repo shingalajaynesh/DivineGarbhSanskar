@@ -8,7 +8,7 @@ import {
   Copy, CheckCheck, ExternalLink, Printer, ShieldCheck,
   User, Sparkles, Navigation
 } from 'lucide-react';
-import { generateDigitalPassCanvas } from './canvasPassGenerator';
+import { generateDigitalPassCanvas, generateInvitationCanvas, downloadCanvasImage } from './canvasPassGenerator';
 import { API_BASE } from '../../utils/apiConfig';
 
 const ADMIN_WHATSAPP = '919638484545';
@@ -82,6 +82,26 @@ export default function DigitalPassPage() {
       alert('પાસ ડાઉનલોડ કરવામાં ભૂલ આવી. કૃપા કરીને ફરી પ્રયાસ કરો.');
     } finally {
       setDownloading(false);
+    }
+  };
+
+  // Download personalised invitation (story 9:16 or couple frame 4:5)
+  const [inviteBusy, setInviteBusy] = useState('');
+  const handleDownloadInvitation = async (variant) => {
+    if (!registration) return;
+    setInviteBusy(variant);
+    try {
+      const label = variant === 'frame' ? 'Couple_Frame' : 'Invitation_Story';
+      await downloadCanvasImage(
+        (canvas, data) => generateInvitationCanvas(canvas, data, variant),
+        registration,
+        `Divya_Garbh_Yatra_${label}_${registration.inquiryId}.png`
+      );
+    } catch (err) {
+      console.error('Error generating invitation:', err);
+      alert('ઇન્વિટેશન બનાવવામાં ભૂલ આવી. કૃપા કરીને ફરી પ્રયાસ કરો.');
+    } finally {
+      setInviteBusy('');
     }
   };
 
@@ -510,6 +530,44 @@ export default function DigitalPassPage() {
                     <Printer className="w-3.5 h-3.5 text-slate-600" />
                     <span>પ્રિન્ટ (Print)</span>
                   </button>
+                </div>
+
+                {/* Personalised Invitation Downloads */}
+                <div className="bg-white border border-amber-200 rounded-2xl p-4 space-y-3 shadow-2xs print:hidden">
+                  <div>
+                    <h4 className="font-bold text-slate-900 text-sm flex items-center gap-1.5">
+                      <Sparkles className="w-4 h-4 text-amber-600" />
+                      <span>તમારું ઇન્વિટેશન કાર્ડ</span>
+                    </h4>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      તમારા કપલ ફોટો સાથેનું કાર્ડ ડાઉનલોડ કરો અને WhatsApp સ્ટેટસ / Instagram પર શેર કરો.
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => handleDownloadInvitation('story')}
+                      disabled={Boolean(inviteBusy)}
+                      className="py-2.5 px-3 rounded-xl bg-[#5D1A00] hover:bg-[#4A1208] active:scale-95 text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>{inviteBusy === 'story' ? 'બની રહ્યું છે...' : 'સ્ટેટસ કાર્ડ (Story)'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDownloadInvitation('frame')}
+                      disabled={Boolean(inviteBusy)}
+                      className="py-2.5 px-3 rounded-xl bg-amber-400 hover:bg-amber-500 active:scale-95 text-[#4A1208] font-semibold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>{inviteBusy === 'frame' ? 'બની રહ્યું છે...' : 'ફોટો ફ્રેમ (Post)'}</span>
+                    </button>
+                  </div>
+                  {!registration.couplePhoto && (
+                    <p className="text-[11px] text-amber-700">
+                      તમારો કપલ ફોટો હજુ અપલોડ થયો નથી. ફોટો ઉમેરવા હેલ્પલાઇન પર WhatsApp કરો.
+                    </p>
+                  )}
                 </div>
 
                 {/* Important Guidelines Card */}

@@ -711,8 +711,8 @@ router.get('/admin/registrations', requireAdmin, async (req, res) => {
 
     const registrations = rawRegistrations.map((r) => ({
       ...r,
-      couplePhoto: r.couplePhoto || (r.hasPhoto ? `/api/admin/registrations/${r.inquiryId}/photo?auth=${encodeURIComponent(activeAuth)}` : ''),
-      receiptUrl: r.hasReceipt ? `/api/admin/registrations/${r.inquiryId}/receipt?auth=${encodeURIComponent(activeAuth)}` : '',
+      couplePhoto: r.couplePhoto || (r.hasPhoto ? `/api/admin/registrations/${r.inquiryId}/photo?auth=${encodeURIComponent(activeAuth)}&v=${new Date(r.updatedAt || 0).getTime()}` : ''),
+      receiptUrl: r.hasReceipt ? `/api/admin/registrations/${r.inquiryId}/receipt?auth=${encodeURIComponent(activeAuth)}&v=${new Date(r.updatedAt || 0).getTime()}` : '',
       hasReceipt: Boolean(r.hasReceipt),
       hasPhoto: Boolean(r.hasPhoto),
       isDuplicateUtr: Boolean(r.utr && duplicateUtrSet.has(r.utr)),
@@ -796,8 +796,8 @@ router.get('/admin/registrations/:inquiryId', requireAdmin, async (req, res) => 
         ...registration,
         isDuplicateUtr,
         isDuplicatePhone,
-        receiptUrl: `/api/admin/registrations/${registration.inquiryId}/receipt?auth=${encodeURIComponent(activeAuth)}`,
-        photoUrl: `/api/admin/registrations/${registration.inquiryId}/photo?auth=${encodeURIComponent(activeAuth)}`
+        receiptUrl: `/api/admin/registrations/${registration.inquiryId}/receipt?auth=${encodeURIComponent(activeAuth)}&v=${new Date(registration.updatedAt || 0).getTime()}`,
+        photoUrl: `/api/admin/registrations/${registration.inquiryId}/photo?auth=${encodeURIComponent(activeAuth)}&v=${new Date(registration.updatedAt || 0).getTime()}`
       }
     });
   } catch (err) {
@@ -1021,6 +1021,105 @@ router.post('/admin/registrations/:inquiryId/notes', requireAdmin, async (req, r
     res.json({ success: true, message: 'નોટ્સ સાચવવામાં આવી.', data: registration });
   } catch (err) {
     res.status(500).json({ error: 'નોટ્સ અપડેટ કરવામાં ભૂલ આવી.' });
+  }
+});
+
+// 5h. PUT /api/admin/registrations/:inquiryId - Edit details, replace couple photo / payment screenshot
+router.put('/admin/registrations/:inquiryId', requireAdmin, upload.fields([
+  { name: 'couplePhoto', maxCount: 1 },
+  { name: 'paymentScreenshot', maxCount: 1 }
+]), async (req, res) => {
+  try {
+    const cleanId = String(req.params.inquiryId || '').trim().toUpperCase();
+    const registration = await Registration.findOne({ inquiryId: cleanId });
+    if (!registration) {
+      return res.status(404).json({ error: 'રજીસ્ટ્રેશન મળ્યું નથી.' });
+    }
+
+    const { husbandName, wifeName, surname, phoneNumber, utr, removeCouplePhoto } = req.body || {};
+    const changes = [];
+
+    const setText = (field, value, label) => {
+      if (value === undefined) return null;
+      const trimmed = String(value).trim();
+      if (trimmed === (registration[field] || '')) return null;
+      if (!trimmed && field !== 'utr') return `${label} ખાલી ન હોઈ શકે.`;
+      registration[field] = trimmed;
+      changes.push(label);
+      return null;
+    };
+
+    const textError =
+      setText('husbandName', husbandName, 'પતિનું નામ') ||
+      setText('wifeName', wifeName, 'પત્નીનું નામ') ||
+      setText('surname', surname, 'અટક') ||
+      setText('utr', utr, 'UTR');
+    if (textError) return res.status(400).json({ error: textError });
+
+    if (phoneNumber !== undefined) {
+      const cleanPhone = normalizeIndianPhone(phoneNumber);
+      if (cleanPhone.length !== 10) {
+        return res.status(400).json({ error: 'માન્ય ૧૦ આંકડાનો મોબાઇલ નંબર જરૂરી છે.' });
+      }
+      if (cleanPhone !== registration.phoneNumber) {
+        registration.phoneNumber = cleanPhone;
+        changes.push('મોબાઇલ');
+      }
+    }
+
+    const couplePhotoFile = req.files?.couplePhoto?.[0] || null;
+    const paymentFile = req.files?.paymentScreenshot?.[0] || null;
+
+    const toJpeg = async (file, width, height) => {
+      if (!file.mimetype || !file.mimetype.startsWith('image/')) {
+        throw Object.assign(new Error('ફક્ત ફોટો (image) ફાઇલ જ અપલોડ કરો.'), { status: 400 });
+      }
+      try {
+        return await sharp(file.buffer, { failOn: 'none' })
+          .rotate()
+          .resize({ width, height, fit: 'inside', withoutEnlargement: true })
+          .jpeg({ quality: 82 })
+          .toBuffer();
+      } catch {
+        throw Object.assign(new Error('આ ફોટો વાંચી શકાયો નહીં. JPG અથવા PNG ફોટો અપલોડ કરો.'), { status: 400 });
+      }
+    };
+
+    if (couplePhotoFile) {
+      const buf = await toJpeg(couplePhotoFile, 1200, 1200);
+      registration.couplePhoto = `data:image/jpeg;base64,${buf.toString('base64')}`;
+      changes.push('કપલ ફોટો');
+    } else if (removeCouplePhoto === 'true' && registration.couplePhoto) {
+      registration.couplePhoto = '';
+      changes.push('કપલ ફોટો દૂર કર્યો');
+    }
+
+    if (paymentFile) {
+      const buf = await toJpeg(paymentFile, 1000, 1400);
+      registration.paymentScreenshot = `data:image/jpeg;base64,${buf.toString('base64')}`;
+      changes.push('પેમેન્ટ સ્ક્રીનશોટ');
+    }
+
+    if (changes.length === 0) {
+      return res.json({ success: true, message: 'કોઈ ફેરફાર નથી.', data: { inquiryId: registration.inquiryId } });
+    }
+
+    const stamp = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+    const auditLine = `[${stamp}] ${req.userRole} edit: ${changes.join(', ')}`;
+    registration.adminNotes = registration.adminNotes ? `${registration.adminNotes}\n${auditLine}` : auditLine;
+
+    await registration.save();
+    invalidateImageCache(registration.inquiryId);
+
+    res.json({
+      success: true,
+      message: `ઇન્ક્વાયરી ${registration.inquiryId} અપડેટ થઈ: ${changes.join(', ')}`,
+      data: { inquiryId: registration.inquiryId, changes }
+    });
+  } catch (err) {
+    if (err.status === 400) return res.status(400).json({ error: err.message });
+    console.error('[API PUT /admin/registrations] Error:', err);
+    res.status(500).json({ error: 'અપડેટ કરવામાં ભૂલ આવી.' });
   }
 });
 
