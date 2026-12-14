@@ -1067,6 +1067,30 @@ router.put('/admin/registrations/:inquiryId', requireAdmin, upload.fields([
       }
     }
 
+    if (req.body?.amount !== undefined && req.body.amount !== '') {
+      const amt = Number(req.body.amount);
+      if (!Number.isFinite(amt) || amt < 0 || amt > 100000) {
+        return res.status(400).json({ error: 'રકમ ૦ થી ૧,૦૦,૦૦૦ વચ્ચે હોવી જોઈએ.' });
+      }
+      const rounded = Math.round(amt);
+      if (rounded !== registration.amount) {
+        changes.push(`રકમ ₹${registration.amount} → ₹${rounded}`);
+        registration.amount = rounded;
+      }
+    }
+
+    if (req.body?.paymentMethod !== undefined && req.body.paymentMethod !== '') {
+      const method = String(req.body.paymentMethod).trim().toUpperCase();
+      const allowed = ['UPI', 'CASH', 'DIRECT_TRANSFER', 'VIP', 'COMPLIMENTARY'];
+      if (!allowed.includes(method)) {
+        return res.status(400).json({ error: 'પેમેન્ટ મોડ માન્ય નથી.' });
+      }
+      if (method !== registration.paymentMethod) {
+        changes.push(`પેમેન્ટ મોડ ${registration.paymentMethod || '-'} → ${method}`);
+        registration.paymentMethod = method;
+      }
+    }
+
     const couplePhotoFile = req.files?.couplePhoto?.[0] || null;
     const paymentFile = req.files?.paymentScreenshot?.[0] || null;
 

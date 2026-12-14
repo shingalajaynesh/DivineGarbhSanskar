@@ -427,7 +427,7 @@ export default function FrameReviewModal({ open, onClose, password, resolveUrl }
               <span>આ ફિલ્ટરમાં કોઈ એન્ટ્રી નથી.</span>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 min-[520px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3">
               {visible.map((item) => (
                 <FrameCard
                   key={item.inquiryId}

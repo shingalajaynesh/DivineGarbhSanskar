@@ -92,7 +92,7 @@ const AppContent = () => {
       </div>
       {!isStandalonePage && <WhatsAppFloat />}
       {!isStandalonePage && <Footer />}
-      <CookieConsent />
+      {!/^\/(event-admin|superadmin|admin|scanner)/.test(location.pathname) && <CookieConsent />}
     </div>
   );
 };
