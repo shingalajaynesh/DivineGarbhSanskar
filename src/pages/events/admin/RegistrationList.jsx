@@ -1,5 +1,6 @@
-import React from 'react';
-import { Search, X, Phone, MessageCircle, Pencil, Check, ChevronRight, Users, AlertCircle, RefreshCw } from 'lucide-react';
+import React, { useState } from 'react';
+import { Search, X, Phone, MessageCircle, Pencil, Check, ChevronRight, Users, AlertCircle, RefreshCw, Ticket } from 'lucide-react';
+import { generateDigitalPassCanvas, downloadCanvasImage } from '../canvasPassGenerator';
 import { CoupleAvatar, StatusBadge, Tag, Button } from './ui';
 import { formatTimeAgo, whatsappLink } from './format';
 
@@ -14,15 +15,41 @@ function Flags({ item }) {
       {item.isDuplicateUtr && <Tag tone="red">Dup UTR</Tag>}
       {item.isFlaggedFake && <Tag tone="red">Fake</Tag>}
       {item.isManualEntry && <Tag tone="indigo">Manual</Tag>}
+      {item.status !== 'rejected' && !item.hasPhoto && !item.couplePhoto && <Tag tone="amber">No Photo</Tag>}
     </>
   );
 }
 
 const iconBtn = 'flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border transition';
 
-function RowActions({ item, onOpen, onApprove, actionLoading, compact }) {
+// One-tap pass download (PNG) for approved couples
+function PassButton({ item, resolveUrl }) {
+  const [busy, setBusy] = useState(false);
+  if (item.status !== 'approved') return null;
+  const run = async (e) => {
+    e.stopPropagation();
+    setBusy(true);
+    try {
+      const data = { ...item, couplePhoto: item.couplePhoto ? resolveUrl(item.couplePhoto) : '' };
+      await downloadCanvasImage(generateDigitalPassCanvas, data, `Pass_${item.inquiryId}_${item.surname || ''}.png`);
+    } catch (err) {
+      console.error(err);
+      alert('પાસ બનાવવામાં ભૂલ આવી.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <button type="button" onClick={run} disabled={busy} className={`${iconBtn} border-[#E9D9B5] bg-[#FBF3E1] text-[#5D1A00] hover:bg-[#F6E8C8] disabled:opacity-50`} title="પાસ ડાઉનલોડ">
+      {busy ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Ticket className="h-4 w-4" />}
+    </button>
+  );
+}
+
+function RowActions({ item, onOpen, onApprove, actionLoading, compact, resolveUrl }) {
   return (
     <>
+      <PassButton item={item} resolveUrl={resolveUrl} />
       <button type="button" onClick={stop(() => onOpen(item, true))} className={`${iconBtn} border-[#E7DED0] bg-white text-stone-600 hover:bg-stone-50`} title="એડિટ કરો">
         <Pencil className="h-4 w-4" />
       </button>
@@ -48,7 +75,7 @@ function RegistrationRow({ item, layout, selected, resolveUrl, onOpen, onApprove
     return (
       <article
         onClick={() => onOpen(item)}
-        className={`grid cursor-pointer grid-cols-[minmax(0,2.3fr)_minmax(0,1fr)_minmax(0,1.3fr)_6.5rem_12.5rem] items-center gap-3 rounded-xl border bg-white px-3 py-2.5 transition ${ring}`}
+        className={`grid cursor-pointer grid-cols-[minmax(0,2.3fr)_minmax(0,1fr)_minmax(0,1.3fr)_6.5rem_15.5rem] items-center gap-3 rounded-xl border bg-white px-3 py-2.5 transition ${ring}`}
       >
         <div className="flex min-w-0 items-center gap-3">
           <CoupleAvatar item={item} src={photo} size={44} onClick={photo ? stop(() => onPhoto(item)) : undefined} />
@@ -73,7 +100,7 @@ function RegistrationRow({ item, layout, selected, resolveUrl, onOpen, onApprove
           <a href={whatsappLink(item)} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className={`${iconBtn} border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100`} title="WhatsApp">
             <MessageCircle className="h-4 w-4" />
           </a>
-          <RowActions item={item} onOpen={onOpen} onApprove={onApprove} actionLoading={actionLoading} compact />
+          <RowActions item={item} onOpen={onOpen} onApprove={onApprove} actionLoading={actionLoading} resolveUrl={resolveUrl} compact />
         </div>
       </article>
     );
@@ -105,7 +132,7 @@ function RegistrationRow({ item, layout, selected, resolveUrl, onOpen, onApprove
         <a href={whatsappLink(item)} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className={`${iconBtn} border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100`} title="WhatsApp">
           <MessageCircle className="h-4 w-4" />
         </a>
-        <RowActions item={item} onOpen={onOpen} onApprove={onApprove} actionLoading={actionLoading} />
+        <RowActions item={item} onOpen={onOpen} onApprove={onApprove} actionLoading={actionLoading} resolveUrl={resolveUrl} />
       </div>
     </article>
   );
@@ -195,7 +222,7 @@ export default function RegistrationList({
   return (
     <div className={`grid gap-2 transition-opacity ${layout !== 'table' && columns === 2 ? 'grid-cols-2' : 'grid-cols-1'} ${loading ? 'opacity-60' : ''}`}>
       {layout === 'table' && (
-        <div className="grid grid-cols-[minmax(0,2.3fr)_minmax(0,1fr)_minmax(0,1.3fr)_6.5rem_12.5rem] gap-3 px-3 text-[11px] font-semibold uppercase tracking-wide text-stone-500">
+        <div className="grid grid-cols-[minmax(0,2.3fr)_minmax(0,1fr)_minmax(0,1.3fr)_6.5rem_15.5rem] gap-3 px-3 text-[11px] font-semibold uppercase tracking-wide text-stone-500">
           <span>કપલ</span><span>ID / સમય</span><span>પેમેન્ટ</span><span>સ્ટેટસ</span><span />
         </div>
       )}

@@ -58,13 +58,18 @@ const ensureFonts = async () => {
 const coupleName = (data) =>
   `${data.husbandName || ''} & ${data.wifeName || ''} ${data.surname || ''}`.replace(/\s+/g, ' ').trim();
 
-// Draw image so it fully covers the box (like CSS object-fit: cover), focusing a bit above centre for faces
-const drawCover = (ctx, img, x, y, w, h, focusY = 0.35) => {
-  const scale = Math.max(w / img.width, h / img.height);
+// Draw image so it fully covers the box (like CSS object-fit: cover), focusing a bit above centre for faces.
+// adjust = { zoom >= 1, offsetX / offsetY as a fraction of the box (-1..1) } from the invitation editor.
+export const drawCover = (ctx, img, x, y, w, h, focusY = 0.35, adjust = null) => {
+  const zoom = Math.max(1, Number(adjust?.zoom) || 1);
+  const scale = Math.max(w / img.width, h / img.height) * zoom;
   const dw = img.width * scale;
   const dh = img.height * scale;
-  const dx = x + (w - dw) / 2;
-  const dy = y + (h - dh) * focusY; // extra height is cut more from the bottom than the top
+  let dx = x + (w - dw) / 2 + (Number(adjust?.offsetX) || 0) * w;
+  let dy = y + (h - dh) * (adjust?.adjusted ? 0.5 : focusY) + (Number(adjust?.offsetY) || 0) * h;
+  // Never leave an empty gap inside the box
+  dx = Math.min(x, Math.max(x + w - dw, dx));
+  dy = Math.min(y, Math.max(y + h - dh, dy));
   ctx.drawImage(img, dx, dy, dw, dh);
 };
 
@@ -78,10 +83,19 @@ const clipPhotoShape = (ctx, p) => {
   ctx.clip();
 };
 
-const drawCouplePhoto = async (ctx, layout, data) => {
+const imageCache = new Map();
+export const loadCachedImage = (src) => {
+  if (!imageCache.has(src)) {
+    const p = loadImage(src).catch((err) => { imageCache.delete(src); throw err; });
+    imageCache.set(src, p);
+  }
+  return imageCache.get(src);
+};
+
+const drawCouplePhoto = async (ctx, layout, data, adjust = null) => {
   if (!data.couplePhoto) return false;
   try {
-    const img = await loadImage(data.couplePhoto);
+    const img = await loadCachedImage(data.couplePhoto);
     const p = layout.photo;
     const box = p.shape === 'circle'
       ? { x: p.cx - p.r, y: p.cy - p.r, w: p.r * 2, h: p.r * 2 }
@@ -90,7 +104,7 @@ const drawCouplePhoto = async (ctx, layout, data) => {
     clipPhotoShape(ctx, p);
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(box.x, box.y, box.w, box.h);
-    drawCover(ctx, img, box.x, box.y, box.w, box.h);
+    drawCover(ctx, img, box.x, box.y, box.w, box.h, 0.35, adjust);
     ctx.restore();
     return true;
   } catch (err) {
@@ -139,7 +153,7 @@ const prepareCanvas = async (canvas, layout) => {
   canvas.width = layout.width;
   canvas.height = layout.height;
   await ensureFonts();
-  const bg = await loadImage(layout.bg);
+  const bg = await loadCachedImage(layout.bg);
   ctx.drawImage(bg, 0, 0, layout.width, layout.height);
   return ctx;
 };
@@ -205,8 +219,18 @@ export const generateInvitationCanvas = async (canvas, data, variant = 'story') 
   const layout = LAYOUTS[variant] || LAYOUTS.story;
   const ctx = await prepareCanvas(canvas, layout);
   if (!ctx) return;
-  await drawCouplePhoto(ctx, layout, data);
+  await drawCouplePhoto(ctx, layout, data, data.invite || null);
   drawNamePill(ctx, layout, data);
+};
+
+// Photo window of each invitation design, in canvas pixels (used by the drag-to-move editor)
+export const getInvitationPhotoBox = (variant = 'story') => {
+  const layout = LAYOUTS[variant] || LAYOUTS.story;
+  const p = layout.photo;
+  const box = p.shape === 'circle'
+    ? { x: p.cx - p.r, y: p.cy - p.r, w: p.r * 2, h: p.r * 2 }
+    : { x: p.x, y: p.y, w: p.w, h: p.h };
+  return { ...box, shape: p.shape, width: layout.width, height: layout.height };
 };
 
 /**

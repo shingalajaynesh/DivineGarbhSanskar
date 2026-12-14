@@ -543,6 +543,12 @@ export default function DigitalPassPage() {
                       તમારા કપલ ફોટો સાથેનું કાર્ડ ડાઉનલોડ કરો અને WhatsApp સ્ટેટસ / Instagram પર શેર કરો.
                     </p>
                   </div>
+                  <Link
+                    to={`/invitation/${registration.inquiryId}`}
+                    className="w-full min-h-[44px] rounded-xl bg-[#C99A2E] hover:bg-[#B8892A] text-[#2A1200] font-bold text-sm flex items-center justify-center gap-1.5 transition-all"
+                  >
+                    ઇન્વિટેશન કાર્ડ ખોલો · ફોટો સેટ કરો →
+                  </Link>
                   <div className="grid grid-cols-2 gap-2.5">
                     <button
                       type="button"

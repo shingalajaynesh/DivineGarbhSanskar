@@ -2,11 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Phone, MessageCircle, Copy, Check, X, ExternalLink, ShieldAlert, Trash2,
-  AlertTriangle, RotateCw, ZoomIn, ZoomOut, Maximize2, Download, RotateCcw, Clock, FileText
+  AlertTriangle, RotateCw, ZoomIn, ZoomOut, Maximize2, Download, RotateCcw, Clock, FileText,
+  Link2, Share2, Lock, Crop
 } from 'lucide-react';
 import RegistrationEditPanel, { CoupleDownloads } from '../components/RegistrationEditPanel';
-import { Button, Card, CoupleAvatar, StatusBadge, Tag, inputCls } from './ui';
-import { formatISTDateTime, formatTimeAgo, whatsappLink } from './format';
+import { Button, Card, CoupleAvatar, Sheet, StatusBadge, Tag, inputCls } from './ui';
+import InvitationEditor from '../components/InvitationEditor';
+import { API_BASE } from '../../../utils/apiConfig';
+import { formatISTDateTime, formatTimeAgo, whatsappLink, passUrl, invitationUrl } from './format';
 
 const METHOD_LABEL = {
   UPI: 'UPI', CASH: 'કેશ', DIRECT_TRANSFER: 'બેંક ટ્રાન્સફર', VIP: 'VIP ગેસ્ટ', COMPLIMENTARY: 'ફ્રી'
@@ -71,6 +74,8 @@ export default function RegistrationDetail({
   const [savingNote, setSavingNote] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [inviteSaving, setInviteSaving] = useState(false);
 
   useEffect(() => {
     setEditing(startEditing);
@@ -86,6 +91,39 @@ export default function RegistrationDetail({
   const receipt = item.receiptUrl || item.paymentScreenshot ? resolveUrl(item.receiptUrl || item.paymentScreenshot) : '';
   const photo = item.couplePhoto ? resolveUrl(item.couplePhoto) : '';
   const noteChanged = note !== (item.adminNotes || '');
+
+  const saveInvite = async (values) => {
+    setInviteSaving(true);
+    try {
+      const res = await fetch(`${API_BASE}/admin/registrations/${encodeURIComponent(item.inquiryId)}/invite`, {
+        method: 'PUT',
+        headers: { Authorization: password, 'Content-Type': 'application/json' },
+        body: JSON.stringify(values)
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) { alert(json.error || 'સેવ કરવામાં ભૂલ આવી.'); return; }
+      setInviteOpen(false);
+      await onEdited?.({ message: json.message });
+    } catch {
+      alert('સર્વર સાથે જોડાણ ન થયું.');
+    } finally {
+      setInviteSaving(false);
+    }
+  };
+
+  const share = async (url, title) => {
+    if (navigator.share) {
+      try { await navigator.share({ title, url }); return; } catch { /* cancelled */ }
+    }
+    onCopy(url, title);
+  };
+
+  const invite = item.invite || {};
+  const inviteState = invite.locked
+    ? { label: 'ફાઇનલ સેટ', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200' }
+    : invite.adjusted
+      ? { label: invite.updatedBy === 'couple' ? 'કપલે સેટ કર્યું' : 'સેટ કર્યું', cls: 'bg-sky-50 text-sky-800 border-sky-200' }
+      : { label: 'સેટ નથી', cls: 'bg-stone-100 text-stone-600 border-stone-200' };
 
   const saveNote = async () => {
     setSavingNote(true);
@@ -163,6 +201,37 @@ export default function RegistrationDetail({
           editing={editing}
           onEditingChange={setEditing}
         />
+
+        {/* Invitation card */}
+        <Card
+          title="ઇન્વિટેશન કાર્ડ"
+          bodyClass="p-3 sm:p-4 space-y-3"
+          action={<span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${inviteState.cls}`}>{invite.locked && <Lock className="mr-1 inline h-3 w-3" />}{inviteState.label}</span>}
+        >
+          <p className="text-xs text-stone-500">ગોળ ફ્રેમમાં ફોટો બરાબર ન હોય તો અહીંથી ઝૂમ / ખસેડીને ફાઇનલ સેવ કરો. કપલને એ જ ફોટો દેખાશે.</p>
+          <Button variant="gold" className="w-full" disabled={!photo} onClick={() => setInviteOpen(true)}>
+            <Crop className="h-4 w-4" />{photo ? 'ઇન્વિટેશન ફોટો સેટ કરો' : 'પહેલાં કપલ ફોટો અપલોડ કરો'}
+          </Button>
+        </Card>
+
+        {/* Links to send */}
+        <Card title="લિંક્સ" bodyClass="p-3 sm:p-4 space-y-2">
+          {[
+            { label: 'એન્ટ્રી પાસ', url: passUrl(item.inquiryId) },
+            { label: 'ઇન્વિટેશન કાર્ડ', url: invitationUrl(item.inquiryId) }
+          ].map(({ label, url }) => (
+            <div key={label} className="flex items-center gap-2 rounded-xl border border-[#EFE7DA] bg-[#FBF8F3] p-2">
+              <Link2 className="h-4 w-4 shrink-0 text-stone-400" />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold text-stone-700">{label}</p>
+                <p className="truncate font-mono text-[11px] text-stone-500">{url}</p>
+              </div>
+              <button type="button" onClick={() => onCopy(url, label)} className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg hover:bg-white" title="કૉપિ"><Copy className="h-4 w-4 text-stone-500" /></button>
+              <button type="button" onClick={() => share(url, label)} className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg hover:bg-white" title="શેર"><Share2 className="h-4 w-4 text-stone-500" /></button>
+              <a href={url} target="_blank" rel="noopener noreferrer" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg hover:bg-white" title="ખોલો"><ExternalLink className="h-4 w-4 text-stone-500" /></a>
+            </div>
+          ))}
+        </Card>
 
         {/* Payment */}
         <Card title="પેમેન્ટ" bodyClass="p-3 sm:p-4 space-y-3">
@@ -248,6 +317,17 @@ export default function RegistrationDetail({
           </div>
         )}
         {!rejectOpen && (
+          <a
+            href={whatsappLink(item)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-3 text-sm font-bold text-white hover:bg-[#1EBE5A]"
+          >
+            <MessageCircle className="h-5 w-5" />
+            {item.status === 'approved' ? 'WhatsApp પર પાસ અને ઇન્વિટેશન મોકલો' : 'WhatsApp મેસેજ મોકલો'}
+          </a>
+        )}
+        {!rejectOpen && (
           <div className="flex gap-2">
             {item.status !== 'rejected' && (
               <Button variant="outline" className="flex-1 sm:flex-none" onClick={() => setRejectOpen(true)}>
@@ -270,6 +350,24 @@ export default function RegistrationDetail({
           </div>
         )}
       </div>
+
+      <Sheet
+        open={inviteOpen}
+        onClose={() => setInviteOpen(false)}
+        size="lg"
+        zIndex={75}
+        title="ઇન્વિટેશન ફોટો સેટ કરો"
+        subtitle={`${name} · ${item.inquiryId}`}
+      >
+        <div className="p-3 sm:p-4">
+          <InvitationEditor
+            data={{ ...item, couplePhoto: photo }}
+            mode="admin"
+            onSave={saveInvite}
+            saving={inviteSaving}
+          />
+        </div>
+      </Sheet>
     </div>
   );
 }

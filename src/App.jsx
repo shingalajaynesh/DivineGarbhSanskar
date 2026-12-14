@@ -33,6 +33,7 @@ import EventsHub from './pages/EventsHub';
 import DivyaGarbhYatra from './pages/events/DivyaGarbhYatra';
 import EventRegisterPage from './pages/events/EventRegisterPage';
 import DigitalPassPage from './pages/events/DigitalPassPage';
+import InvitationPage from './pages/events/InvitationPage';
 import EventAdminPage from './pages/events/EventAdminPage';
 import GateScannerPage from './pages/events/GateScannerPage';
 
@@ -44,6 +45,7 @@ const AppContent = () => {
     location.pathname === '/events/divy-garbhyatra' || 
     location.pathname.startsWith('/divy-garbhyatra') || 
     location.pathname.startsWith('/pass') || 
+    location.pathname.startsWith('/invitation') || 
     location.pathname.startsWith('/events/pass') || 
     location.pathname.startsWith('/event-admin') ||
     location.pathname.startsWith('/admin') ||
@@ -69,6 +71,7 @@ const AppContent = () => {
           <Route path="/events/register" element={<EventRegisterPage />} />
           <Route path="/events/pass/:inquiryId" element={<DigitalPassPage />} />
           <Route path="/pass/:inquiryId" element={<DigitalPassPage />} />
+          <Route path="/invitation/:inquiryId" element={<InvitationPage />} />
           <Route path="/admin" element={<EventAdminPage />} />
           <Route path="/superadmin" element={<EventAdminPage />} />
           <Route path="/event-admin" element={<EventAdminPage />} />
@@ -92,7 +95,7 @@ const AppContent = () => {
       </div>
       {!isStandalonePage && <WhatsAppFloat />}
       {!isStandalonePage && <Footer />}
-      {!/^\/(event-admin|superadmin|admin|scanner)/.test(location.pathname) && <CookieConsent />}
+      {!/^\/(event-admin|superadmin|admin|scanner|invitation)/.test(location.pathname) && <CookieConsent />}
     </div>
   );
 };

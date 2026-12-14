@@ -109,6 +109,16 @@ const RegistrationSchema = new mongoose.Schema({
     adjusted: { type: Boolean, default: false },
     exportedAt: { type: Date, default: null },
     exportCount: { type: Number, default: 0 }
+  },
+  // Invitation card photo position (inside the round photo window)
+  invite: {
+    zoom: { type: Number, default: 1 },
+    offsetX: { type: Number, default: 0 }, // fraction of the photo window width, -1..1
+    offsetY: { type: Number, default: 0 }, // fraction of the photo window height, -1..1
+    adjusted: { type: Boolean, default: false },
+    locked: { type: Boolean, default: false }, // admin saved it as final: couple can no longer change it
+    updatedBy: { type: String, default: '' },
+    updatedAt: { type: Date, default: null }
   }
 }, {
   timestamps: true

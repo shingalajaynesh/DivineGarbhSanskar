@@ -53,6 +53,25 @@ export default function SettingsView({ settings, setSettings, previewQrUrl, savi
         </div>
       </Card>
 
+      <Card title="ઇવેન્ટ વિગત (WhatsApp મેસેજ અને ઇન્વિટેશનમાં દેખાશે)">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field label="તારીખ"><input className={inputCls} value={settings.dateGujarati || ''} onChange={set('dateGujarati')} placeholder="19 December 2026, શનિવાર" /></Field>
+          <Field label="સમય"><input className={inputCls} value={settings.time || ''} onChange={set('time')} placeholder="રાત્રે 8:30 PM" /></Field>
+          <Field label="સ્થળ"><input className={inputCls} value={settings.venue || ''} onChange={set('venue')} placeholder="જમના બા ભવન, સુરત" /></Field>
+          <Field label="Google Map લિંક" hint="Google Maps માં સ્થળ ખોલી Share → Copy link કરીને અહીં મૂકો.">
+            <input className={`${inputCls} font-mono text-xs`} value={settings.venueMapUrl || ''} onChange={set('venueMapUrl')} placeholder="https://maps.app.goo.gl/..." />
+          </Field>
+          <Field label="હેલ્પલાઇન નંબર"><input className={`${inputCls} font-mono`} value={settings.supportPhone || ''} onChange={set('supportPhone')} placeholder="+91 96384 84545" /></Field>
+          <div />
+          <Field label="Instagram પેજ (Divine)" hint="ઉદા. @divinegarbhsanskar">
+            <input className={`${inputCls} font-mono`} value={settings.instagramMain ?? '@divinegarbhsanskar'} onChange={set('instagramMain')} />
+          </Field>
+          <Field label="Instagram પેજ (Dr. Taruna Jiyani)" hint="ડૉ. તરુણા જીયાણીનું Instagram નામ લખો">
+            <input className={`${inputCls} font-mono`} value={settings.instagramDoctor || ''} onChange={set('instagramDoctor')} placeholder="@..." />
+          </Field>
+        </div>
+      </Card>
+
       <Card title="કિંમત અને ઓફર">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <Field label="મૂળ કિંમત (કાપેલી ₹)">

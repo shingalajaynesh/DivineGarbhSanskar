@@ -14,7 +14,7 @@ import RegistrationList, { ListToolbar } from './admin/RegistrationList';
 import SettingsView from './admin/SettingsView';
 import { ManualEntrySheet, FlagFakeSheet, ImageLightbox } from './admin/AdminDialogs';
 import { Button, Sheet, useMedia, inputCls } from './admin/ui';
-import { resolveApiUrl } from './admin/format';
+import { resolveApiUrl, setMessageSettings } from './admin/format';
 
 const EMPTY_MANUAL = {
   husbandName: '', wifeName: '', surname: '', phoneNumber: '',
@@ -518,11 +518,13 @@ export default function EventAdminPage({ defaultRole }) {
     { key: 'all', label: 'બધા', count: stats.total },
     { key: 'pending', label: 'બાકી', count: stats.pending },
     { key: 'no-receipt', label: 'સ્ક્રીનશોટ નથી', count: stats.noReceipt || 0 },
+    { key: 'no-photo', label: 'ફોટો નથી', count: stats.noPhoto || 0 },
     { key: 'approved', label: 'એપ્રુવ્ડ', count: stats.approved },
     { key: 'rejected', label: 'રિજેક્ટ', count: stats.rejected }
   ];
 
   const capacity = Number(eventSettings.totalCoupleCapacity) || 0;
+  setMessageSettings(eventSettings); // WhatsApp messages use the latest date, venue, map and Instagram pages
 
   // ==========================================
   // LOGIN

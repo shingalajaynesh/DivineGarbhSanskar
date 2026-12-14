@@ -181,7 +181,9 @@ router.get('/event', async (req, res) => {
         speakerPhoto: setting.speakerPhoto || '',
         supportPhone: setting.supportPhone || '+91 96384 84545',
         supportWhatsapp: setting.supportWhatsapp || '919638484545',
-        venueMapUrl: setting.venueMapUrl || '',
+        venueMapUrl: mapUrlFor(setting),
+        instagramMain: setting.instagramMain || '@divinegarbhsanskar',
+        instagramDoctor: setting.instagramDoctor || '',
         isRegistrationOpen: setting.isRegistrationOpen !== false,
         registrationClosedNotice: setting.registrationClosedNotice || 'દિલગીર છીએ, રજીસ્ટ્રેશન હાલ પૂર્ણ થયેલ છે.',
         passNotice: setting.passNotice || 'કૃપા કરીને સમયસર પહોંચવું. ગેટ પર ડિજિટલ પાસ QR કોડ બતાવવો ફરજિયાત છે.',
@@ -538,6 +540,49 @@ router.post('/register', upload.fields([
 });
 
 // 3. GET /api/status/:inquiryId - Public Status Check & Digital Pass Lookup
+const DEFAULT_MAP_URL = 'https://www.google.com/maps/search/?api=1&query=Jamna+Baa+Bhavan+Surat';
+const mapUrlFor = (setting) => {
+  const url = String(setting?.venueMapUrl || '').trim();
+  return !url || url === 'https://maps.google.com' ? DEFAULT_MAP_URL : url;
+};
+
+// Clean invitation photo position values sent by the couple or the admin
+const cleanInvite = (body = {}) => {
+  const num = (value, min, max, fallback) => {
+    const n = Number(value);
+    return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+  };
+  return {
+    zoom: Math.round(num(body.zoom, 1, 3, 1) * 1000) / 1000,
+    offsetX: Math.round(num(body.offsetX, -1, 1, 0) * 1000) / 1000,
+    offsetY: Math.round(num(body.offsetY, -1, 1, 0) * 1000) / 1000
+  };
+};
+
+// POST /api/invitation/:inquiryId/adjust - The couple saves their own photo position
+router.post('/invitation/:inquiryId/adjust', async (req, res) => {
+  try {
+    const cleanId = String(req.params.inquiryId || '').trim().toUpperCase();
+    const registration = await Registration.findOne({ inquiryId: cleanId }).select('inquiryId status invite couplePhoto');
+    if (!registration) return res.status(404).json({ error: 'રજીસ્ટ્રેશન મળ્યું નથી.' });
+    if (registration.status === 'rejected') return res.status(403).json({ error: 'આ રજીસ્ટ્રેશન માન્ય નથી.' });
+    if (!registration.couplePhoto) return res.status(400).json({ error: 'પહેલાં કપલ ફોટો અપલોડ કરો.' });
+    if (registration.invite?.locked) {
+      return res.status(409).json({ error: 'ટીમે તમારો ફોટો ફાઇનલ સેટ કરી દીધો છે. ફેરફાર માટે ટીમનો સંપર્ક કરો.', invite: registration.invite });
+    }
+    const values = cleanInvite(req.body);
+    await Registration.updateOne(
+      { inquiryId: cleanId },
+      { $set: { 'invite.zoom': values.zoom, 'invite.offsetX': values.offsetX, 'invite.offsetY': values.offsetY, 'invite.adjusted': true, 'invite.updatedBy': 'couple', 'invite.updatedAt': new Date() } },
+      { timestamps: false }
+    );
+    res.json({ success: true, message: 'ફોટોની જગ્યા સેવ થઈ ગઈ.', invite: { ...values, adjusted: true, locked: false, updatedBy: 'couple' } });
+  } catch (err) {
+    console.error('[API POST /invitation/adjust] Error:', err);
+    res.status(500).json({ error: 'સેવ કરવામાં ભૂલ આવી.' });
+  }
+});
+
 router.get('/status/:inquiryId', async (req, res) => {
   try {
     const { inquiryId } = req.params;
@@ -574,13 +619,17 @@ router.get('/status/:inquiryId', async (req, res) => {
         amount: registration.amount,
         attendance: registration.attendance,
         createdAt: registration.createdAt,
+        invite: registration.invite || {},
         event: {
           title: setting.title,
           subtitle: setting.subtitle,
           dateGujarati: setting.dateGujarati,
           time: setting.time,
           venue: setting.venue,
-          speaker: setting.speaker
+          venueMapUrl: mapUrlFor(setting),
+          speaker: setting.speaker,
+          instagramMain: setting.instagramMain || '@divinegarbhsanskar',
+          instagramDoctor: setting.instagramDoctor || ''
         }
       }
     });
@@ -621,6 +670,9 @@ router.get('/admin/registrations', requireAdmin, async (req, res) => {
         filter.isFlaggedFake = true;
       } else if (status === 'manual') {
         filter.isManualEntry = true;
+      } else if (status === 'no-photo') {
+        filter.status = { $ne: 'rejected' };
+        filter.$or = [{ couplePhoto: '' }, { couplePhoto: { $exists: false } }, { couplePhoto: null }];
       } else if (status === 'no-receipt') {
         filter.status = 'pending';
         filter.$and = [
@@ -690,6 +742,10 @@ router.get('/admin/registrations', requireAdmin, async (req, res) => {
               },
               { $count: 'count' }
             ],
+            noPhoto: [
+              { $match: { status: { $ne: 'rejected' }, $or: [{ couplePhoto: '' }, { couplePhoto: { $exists: false } }, { couplePhoto: null }] } },
+              { $count: 'count' }
+            ],
             total: [{ $count: 'count' }]
           }
         }
@@ -738,6 +794,7 @@ router.get('/admin/registrations', requireAdmin, async (req, res) => {
     const flaggedCount = statsAgg?.flaggedFake?.[0]?.count || 0;
     const manualCount = statsAgg?.manualEntries?.[0]?.count || 0;
     const noReceiptCount = statsAgg?.noReceipt?.[0]?.count || 0;
+    const noPhotoCount = statsAgg?.noPhoto?.[0]?.count || 0;
 
     res.json({
       success: true,
@@ -746,6 +803,7 @@ router.get('/admin/registrations', requireAdmin, async (req, res) => {
         approved: approvedCount,
         pending: pendingCount,
         noReceipt: noReceiptCount,
+        noPhoto: noPhotoCount,
         rejected: rejectedCount,
         checkedIn: checkedInCount,
         flagged: flaggedCount,
@@ -1113,6 +1171,8 @@ router.put('/admin/registrations/:inquiryId', requireAdmin, upload.fields([
       const buf = await toJpeg(couplePhotoFile, 1200, 1200);
       registration.couplePhoto = `data:image/jpeg;base64,${buf.toString('base64')}`;
       changes.push('કપલ ફોટો');
+      // New photo: the old invitation position no longer fits it
+      registration.invite = { zoom: 1, offsetX: 0, offsetY: 0, adjusted: false, locked: false, updatedBy: '', updatedAt: null };
     } else if (removeCouplePhoto === 'true' && registration.couplePhoto) {
       registration.couplePhoto = '';
       changes.push('કપલ ફોટો દૂર કર્યો');
@@ -1144,6 +1204,26 @@ router.put('/admin/registrations/:inquiryId', requireAdmin, upload.fields([
     if (err.status === 400) return res.status(400).json({ error: err.message });
     console.error('[API PUT /admin/registrations] Error:', err);
     res.status(500).json({ error: 'અપડેટ કરવામાં ભૂલ આવી.' });
+  }
+});
+
+// 5h2. PUT /api/admin/registrations/:inquiryId/invite - Admin sets the invitation photo position (final = locked)
+router.put('/admin/registrations/:inquiryId/invite', requireAdmin, async (req, res) => {
+  try {
+    const cleanId = String(req.params.inquiryId || '').trim().toUpperCase();
+    const values = cleanInvite(req.body);
+    const locked = req.body?.locked === undefined ? true : Boolean(req.body.locked);
+    const result = await Registration.updateOne(
+      { inquiryId: cleanId },
+      { $set: { 'invite.zoom': values.zoom, 'invite.offsetX': values.offsetX, 'invite.offsetY': values.offsetY, 'invite.adjusted': true, 'invite.locked': locked, 'invite.updatedBy': req.userRole || 'admin', 'invite.updatedAt': new Date() } },
+      { timestamps: false }
+    );
+    if (!result.matchedCount) return res.status(404).json({ error: 'રજીસ્ટ્રેશન મળ્યું નથી.' });
+    invalidateImageCache(cleanId);
+    res.json({ success: true, message: locked ? 'ઇન્વિટેશન ફોટો ફાઇનલ સેવ થયો.' : 'ઇન્વિટેશન ફોટો સેવ થયો (કપલ બદલી શકશે).', invite: { ...values, adjusted: true, locked, updatedBy: req.userRole || 'admin' } });
+  } catch (err) {
+    console.error('[API PUT /admin/registrations/invite] Error:', err);
+    res.status(500).json({ error: 'સેવ કરવામાં ભૂલ આવી.' });
   }
 });
 
@@ -1390,7 +1470,7 @@ router.post('/admin/settings', requireAdmin, async (req, res) => {
   try {
     const {
       title, subtitle, dateGujarati, dateIso, time,
-      venue, venueAddress, venueMapUrl,
+      venue, venueAddress, venueMapUrl, instagramMain, instagramDoctor,
       speaker, speakerTitle, speakerBio, speakerPhoto,
       upiId, payeeName, customQrImage, useCustomQr,
       upiAccounts, autoRotateUpi, upiRollingThreshold, activeUpiIndex,
@@ -1409,6 +1489,8 @@ router.post('/admin/settings', requireAdmin, async (req, res) => {
     if (venue !== undefined) setting.venue = venue;
     if (venueAddress !== undefined) setting.venueAddress = venueAddress;
     if (venueMapUrl !== undefined) setting.venueMapUrl = venueMapUrl;
+    if (instagramMain !== undefined) setting.instagramMain = String(instagramMain).trim();
+    if (instagramDoctor !== undefined) setting.instagramDoctor = String(instagramDoctor).trim();
 
     if (speaker !== undefined) setting.speaker = speaker;
     if (speakerTitle !== undefined) setting.speakerTitle = speakerTitle;
