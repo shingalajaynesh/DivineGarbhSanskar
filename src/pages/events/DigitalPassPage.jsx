@@ -110,7 +110,7 @@ export default function DigitalPassPage() {
     if (!registration) return;
     const shareUrl = window.location.href;
     const text = encodeURIComponent(
-      `🙏 નમસ્તે! આ રહ્યો મારો "દિવ્ય ગર્ભયાત્રા" કપલ સેમિનારનો ઓફિશિયલ એન્ટ્રી પાસ:\n\n` +
+      `🙏 નમસ્તે! આ રહ્યો મારો "ગર્ભયાત્રા" કપલ સેમિનારનો ઓફિશિયલ એન્ટ્રી પાસ:\n\n` +
       `🎟️ પાસ ID: ${registration.inquiryId}\n` +
       `💑 કપલ: ${registration.husbandName} & ${registration.wifeName} ${registration.surname}\n` +
       `📅 તારીખ: 19 December 2026, શનિવાર (રાત્રે 8:30 PM)\n` +
@@ -136,7 +136,7 @@ export default function DigitalPassPage() {
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 font-sans py-6 sm:py-10 px-4 print:p-0 print:bg-white">
       <Helmet>
-        <title>{registration ? `VIP પાસ (${registration.inquiryId}) - દિવ્ય ગર્ભયાત્રા` : 'ડિજિટલ એન્ટ્રી પાસ - દિવ્ય ગર્ભયાત્રા'}</title>
+        <title>{registration ? `VIP પાસ (${registration.inquiryId}) - ગર્ભયાત્રા` : 'ડિજિટલ એન્ટ્રી પાસ - ગર્ભયાત્રા'}</title>
       </Helmet>
 
       {/* Hidden canvas for offscreen high-res PNG export */}
@@ -329,9 +329,7 @@ export default function DigitalPassPage() {
                       <span className="inline-block px-3 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-800 text-[10px] font-bold uppercase tracking-wider">
                         Live Seminar • Jamna Baa Bhavan
                       </span>
-                      <h1 className="text-2xl sm:text-3xl font-black text-slate-900 font-serif tracking-tight">
-                        દિવ્ય ગર્ભયાત્રા
-                      </h1>
+                      <h1><img src="/events/divy-garbhyatra/garbhyatra-logo-sm.png" alt="ગર્ભયાત્રા" className="mx-auto h-16 w-auto sm:h-20" /><span className="sr-only">ગર્ભયાત્રા</span></h1>
                       <p className="text-xs text-slate-500 font-medium">
                         પ્રેમ, સંસ્કાર અને સમર્પણની અનોખી સફર
                       </p>

@@ -24,7 +24,7 @@ export default function EventsHub() {
     <div className="relative pt-36 sm:pt-40 pb-20 bg-gradient-to-b from-softCream via-white to-softCream text-templeBrown overflow-hidden">
       <Helmet>
         <title>ઇવેન્ટ્સ અને સેમિનાર | Events & Seminars | The Divine Garbh Sanskar</title>
-        <meta name="description" content="The Divine Garbh Sanskar દ્વારા આયોજિત વિશેષ કપલ સેમિનાર અને પ્રિનેટલ વર્કશોપ્સ. દિવ્ય ગર્ભયાત્રા - 19 December 2026, સુરત. બુક કરો તમારો પાસ." />
+        <meta name="description" content="The Divine Garbh Sanskar દ્વારા આયોજિત વિશેષ કપલ સેમિનાર અને પ્રિનેટલ વર્કશોપ્સ. ગર્ભયાત્રા - 19 December 2026, સુરત. બુક કરો તમારો પાસ." />
         <link rel="canonical" href="https://www.thedivinegarbhsanskar.com/events" />
       </Helmet>
 
@@ -55,7 +55,7 @@ export default function EventsHub() {
         </div>
 
         {/* ========================================================
-            FEATURED LIVE EVENT CARD: DIVYA GARBH YATRA (ekdujekeliye Clean Luxury Style)
+            FEATURED LIVE EVENT CARD: GARBHYATRA (ekdujekeliye Clean Luxury Style)
         ======================================================== */}
         <div className="mb-16 bg-gradient-to-br from-white via-[#FFFDF9] to-[#FFF9F2] rounded-3xl border-2 border-amber-200/80 p-6 sm:p-10 lg:p-12 text-stone-900 shadow-2xl relative overflow-hidden">
           <div className="absolute top-0 right-0 w-80 h-80 bg-amber-100/50 rounded-full blur-3xl pointer-events-none" />
@@ -73,9 +73,7 @@ export default function EventsHub() {
               </div>
 
               <div>
-                <h2 className="font-serif text-3xl sm:text-4xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-[#9F1239] via-[#BE123C] to-[#D97706]">
-                  દિવ્ય ગર્ભયાત્રા (Divya Garbh Yatra)
-                </h2>
+                <h2><img src="/events/divy-garbhyatra/garbhyatra-logo-sm.png" alt="ગર્ભયાત્રા" className="h-20 w-auto sm:h-24 md:h-28 drop-shadow-sm" /><span className="sr-only">ગર્ભયાત્રા (Garbhyatra)</span></h2>
                 <p className="text-stone-600 text-sm sm:text-base mt-2 italic font-normal">
                   "પ્રેમ, સંસ્કાર અને સમર્પણની અનોખી સફર — એક વિશેષ કપલ સેમિનાર"
                 </p>
@@ -215,7 +213,7 @@ export default function EventsHub() {
               <span className="px-3 py-1 rounded-full bg-amber-50 text-amber-800 text-[11px] font-bold border border-amber-200 uppercase">
                 સુરત (Surat) • Ongoing
               </span>
-              <h4 className="font-bold text-lg text-sacredMaroon">દિવ્ય ગર્ભયાત્રા સેમિનાર</h4>
+              <h4 className="font-bold text-lg text-sacredMaroon">ગર્ભયાત્રા સેમિનાર</h4>
               <p className="text-xs text-templeBrown/80">
                 ૧૯ ડિસેમ્બર ૨૦૨૬ • જમના બા ભવન, સુરત. લાઈવ બુકિંગ ચાલુ છે.
               </p>

@@ -141,7 +141,7 @@ const Footer = () => {
             <ul className="flex flex-col gap-2.5 text-sm">
               <li>
                 <Link to="/events/divy-garbhyatra" className="hover:text-divineGold transition-colors font-medium text-amber-200">
-                  {t({ hi: "दिव्य गर्भयात्रा कपल सेमिनार (19 Dec)", en: "Divya Garbh Yatra Seminar (19 Dec)", gu: "દિવ્ય ગર્ભયાત્રા સેમિનાર (19 Dec)" })}
+                  {t({ hi: "गर्भयात्रा कपल सेमिनार (19 Dec)", en: "Garbhyatra Seminar (19 Dec)", gu: "ગર્ભયાત્રા સેમિનાર (19 Dec)" })}
                 </Link>
               </li>
               <li>

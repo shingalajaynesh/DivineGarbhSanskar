@@ -88,15 +88,15 @@ export default function InvitationPage() {
   const name = `${data.husbandName} & ${data.wifeName} ${data.surname}`;
   const invitationUrl = `${SITE_URL}/invitation/${data.inquiryId}`;
   const tags = instagramTags(ev);
-  const caption = `અમે આવી રહ્યા છીએ દિવ્ય ગર્ભયાત્રામાં 🙏✨\n${ev.dateGujarati || ''} · ${ev.venue || ''}\n${tags}`;
-  const shareText = `અમે દિવ્ય ગર્ભયાત્રામાં આવી રહ્યા છીએ! 🙏\nઅમારું ઇન્વિટેશન કાર્ડ જુઓ:\n${invitationUrl}`;
+  const caption = `અમે આવી રહ્યા છીએ ગર્ભયાત્રામાં 🙏✨\n${ev.dateGujarati || ''} · ${ev.venue || ''}\n${tags}`;
+  const shareText = `અમે ગર્ભયાત્રામાં આવી રહ્યા છીએ! 🙏\nઅમારું ઇન્વિટેશન કાર્ડ જુઓ:\n${invitationUrl}`;
 
   return (
     <div className="min-h-screen bg-[#F7F3EC] pb-10 font-sans text-stone-900">
-      <Helmet><title>{`${data.husbandName} & ${data.wifeName} · Invitation · દિવ્ય ગર્ભયાત્રા`}</title></Helmet>
+      <Helmet><title>{`${data.husbandName} & ${data.wifeName} · Invitation · ગર્ભયાત્રા`}</title></Helmet>
 
       <header className="bg-[#5D1A00] px-4 pb-5 pt-5 text-center text-white" style={{ paddingTop: 'max(1.25rem, env(safe-area-inset-top))' }}>
-        <img src="/logo.jpg" alt="" className="mx-auto h-12 w-12 rounded-full border-2 border-[#C99A2E] bg-white object-contain p-0.5" />
+        <img src="/events/divy-garbhyatra/garbhyatra-logo-sm.png" alt="ગર્ભયાત્રા" className="mx-auto h-16 w-auto drop-shadow" />
         <p className="mt-2 text-xs text-white/70">તમારું પર્સનલ ઇન્વિટેશન કાર્ડ</p>
         <h1 className="text-lg font-bold leading-snug [overflow-wrap:anywhere]">{name}</h1>
         <p className="font-mono text-xs text-white/60">{data.inquiryId}</p>
@@ -109,7 +109,7 @@ export default function InvitationPage() {
 
         {/* Event details */}
         <section className="space-y-2 rounded-3xl border border-[#E7DED0] bg-white p-4">
-          <h2 className="text-base font-bold">{ev.title || 'દિવ્ય ગર્ભયાત્રા'}</h2>
+          <h2 className="text-base font-bold">{ev.title || 'ગર્ભયાત્રા'}</h2>
           <p className="flex items-center gap-2 text-sm text-stone-700"><CalendarDays className="h-4 w-4 text-[#5D1A00]" />{ev.dateGujarati}</p>
           <p className="flex items-center gap-2 text-sm text-stone-700"><Clock className="h-4 w-4 text-[#5D1A00]" />{ev.time}</p>
           <p className="flex items-center gap-2 text-sm text-stone-700"><MapPin className="h-4 w-4 text-[#5D1A00]" />{ev.venue}</p>

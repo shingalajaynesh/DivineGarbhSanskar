@@ -25,7 +25,7 @@ app.use(express.urlencoded({ extended: true, limit: '25mb' }));
 app.get('/', (req, res) => {
   res.status(200).json({
     status: 'ok',
-    service: 'Divya Garbh Yatra Backend API',
+    service: 'Garbhyatra Backend API',
     uptime: Math.floor(process.uptime()),
     timestamp: new Date().toISOString()
   });
@@ -35,7 +35,7 @@ app.get('/', (req, res) => {
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'ok',
-    event: 'દિવ્ય ગર્ભયાત્રા (Divya Garbh Yatra)',
+    event: 'ગર્ભયાત્રા (Garbhyatra)',
     date: '19 December 2026, શનિવાર',
     timestamp: new Date().toISOString()
   });
@@ -54,7 +54,7 @@ app.use((err, req, res, next) => {
 const start = async () => {
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`=======================================================`);
-    console.log(`🚀 Divya Garbh Yatra Backend running on port ${PORT}`);
+    console.log(`🚀 Garbhyatra Backend running on port ${PORT}`);
     console.log(`🎯 Health check: http://0.0.0.0:${PORT}/api/health`);
     console.log(`=======================================================`);
   });

@@ -79,9 +79,9 @@ const Navbar = () => {
 
               <span className="font-semibold text-white group-hover:underline underline-offset-2">
                 {t({
-                  hi: "'दिव्य गर्भयात्रा' कपल सेमिनार (19 Dec 2026, सूरत) - रजिस्ट्रेशन शुरू!",
-                  en: "'Divya Garbh Yatra' Couple Seminar (19 Dec 2026, Surat) - Register Now!",
-                  gu: "'દિવ્ય ગર્ભયાત્રા' કપલ સેમિનાર (19 Dec 2026, સુરત) - રજીસ્ટ્રેશન શરૂ!"
+                  hi: "'गर्भयात्रा' कपल सेमिनार (19 Dec 2026, सूरत) - रजिस्ट्रेशन शुरू!",
+                  en: "'Garbhyatra' Couple Seminar (19 Dec 2026, Surat) - Register Now!",
+                  gu: "'ગર્ભયાત્રા' કપલ સેમિનાર (19 Dec 2026, સુરત) - રજીસ્ટ્રેશન શરૂ!"
                 })}
               </span>
 

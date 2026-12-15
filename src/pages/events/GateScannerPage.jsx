@@ -109,7 +109,7 @@ export default function GateScannerPage() {
   return (
     <div className="min-h-screen bg-[#FAF9F6] text-stone-900 font-sans antialiased p-4 md:p-8 flex flex-col justify-between">
       <Helmet>
-        <title>Gate Entry Scanner - દિવ્ય ગર્ભયાત્રા</title>
+        <title>Gate Entry Scanner - ગર્ભયાત્રા</title>
       </Helmet>
 
       {/* Top Bar */}

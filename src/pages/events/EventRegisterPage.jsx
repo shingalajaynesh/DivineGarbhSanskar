@@ -71,8 +71,8 @@ export default function EventRegisterPage() {
   return (
     <div className="min-h-screen bg-[#FAF9F6] text-stone-900 font-sans relative overflow-x-hidden selection:bg-rose-200 selection:text-rose-900">
       <Helmet>
-        <title>કપલ રજીસ્ટ્રેશન ફોર્મ • દિવ્ય ગર્ભયાત્રા સેમિનાર | The Divine Garbh Sanskar</title>
-        <meta name="description" content="દિવ્ય ગર્ભયાત્રા કપલ સેમિનાર રજીસ્ટ્રેશન ફોર્મ. ઝડપી ઓનલાઇન બુકિંગ અને ઇન્સ્ટન્ટ ડિજિટલ પાસ." />
+        <title>કપલ રજીસ્ટ્રેશન ફોર્મ • ગર્ભયાત્રા સેમિનાર | The Divine Garbh Sanskar</title>
+        <meta name="description" content="ગર્ભયાત્રા કપલ સેમિનાર રજીસ્ટ્રેશન ફોર્મ. ઝડપી ઓનલાઇન બુકિંગ અને ઇન્સ્ટન્ટ ડિજિટલ પાસ." />
       </Helmet>
 
       {/* Subtle Warm Luxury Ambient Glows */}
@@ -103,7 +103,7 @@ export default function EventRegisterPage() {
                 The Divine Garbh Sanskar
               </span>
               <span className="text-[10px] sm:text-xs text-rose-700 font-bold leading-none mt-1">
-                દિવ્ય ગર્ભયાત્રા • કપલ રજીસ્ટ્રેશન
+                ગર્ભયાત્રા • કપલ રજીસ્ટ્રેશન
               </span>
             </div>
           </Link>
@@ -153,9 +153,7 @@ export default function EventRegisterPage() {
                 </span>
               </div>
 
-              <h1 className="text-xl sm:text-2xl font-black text-stone-900 font-serif leading-tight">
-                દિવ્ય ગર્ભયાત્રા સેમિનાર
-              </h1>
+              <h1><img src="/events/divy-garbhyatra/garbhyatra-logo-sm.png" alt="ગર્ભયાત્રા" className="h-16 w-auto sm:h-20" /><span className="sr-only">ગર્ભયાત્રા સેમિનાર</span></h1>
 
               <div className="flex flex-wrap items-center gap-3 text-xs text-stone-600 font-medium pt-0.5">
                 <span className="flex items-center gap-1 text-stone-800">
@@ -211,7 +209,7 @@ export default function EventRegisterPage() {
             </span>
           </div>
           <p className="text-[11px] text-stone-500 max-w-md mx-auto leading-relaxed">
-            'દિવ્ય ગર્ભયાત્રા' એ The Divine Garbh Sanskar દ્વારા સંચાલિત વિશેષ કપલ સેમિનાર કાર્યક્રમ છે.
+            'ગર્ભયાત્રા' એ The Divine Garbh Sanskar દ્વારા સંચાલિત વિશેષ કપલ સેમિનાર કાર્યક્રમ છે.
           </p>
           <div className="text-[10px] text-stone-400 font-medium">
             © {new Date().getFullYear()} The Divine Garbh Sanskar • All Rights Reserved
@@ -249,7 +247,7 @@ export default function EventRegisterPage() {
                   રજીસ્ટ્રેશન સ્ટેટસ તપાસો
                 </h2>
                 <p className="text-[11px] text-stone-500">
-                  The Divine Garbh Sanskar • 'દિવ્ય ગર્ભયાત્રા' કાર્યક્રમ
+                  The Divine Garbh Sanskar • 'ગર્ભયાત્રા' કાર્યક્રમ
                 </p>
               </div>
             </div>

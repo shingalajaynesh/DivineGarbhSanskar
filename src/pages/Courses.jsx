@@ -173,7 +173,7 @@ const Courses = () => {
                 to="/events/divy-garbhyatra"
                 className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-sacredMaroon font-extrabold text-sm shadow-lg transition-colors flex items-center justify-center gap-2"
               >
-                <span>{t({ hi: "दिव्य गर्भयात्रा कपल सेमिनार देखें", en: "View Divya Garbh Yatra Event", gu: "દિવ્ય ગર્ભયાત્રા કપલ સેમિનાર જુઓ" })}</span>
+                <span>{t({ hi: "गर्भयात्रा कपल सेमिनार देखें", en: "View Garbhyatra Event", gu: "ગર્ભયાત્રા કપલ સેમિનાર જુઓ" })}</span>
               </Link>
             </div>
           </div>

@@ -42,7 +42,7 @@ const DEFAULT_SECONDARY_UPI = {
 
 const EventSettingSchema = new mongoose.Schema({
   key: { type: String, default: 'divy-garbhyatra', unique: true },
-  title: { type: String, default: 'દિવ્ય ગર્ભયાત્રા' },
+  title: { type: String, default: 'ગર્ભયાત્રા' },
   subtitle: { type: String, default: 'Couple Seminar • The Divine Garbh Sanskar' },
   dateGujarati: { type: String, default: '19 December 2026, શનિવાર' },
   dateIso: { type: String, default: '2026-12-19' },
@@ -97,7 +97,7 @@ export const getOrCreateEventSetting = async () => {
       key: 'divy-garbhyatra',
       offerInitialized: true
     });
-    console.log('[EventSetting] Initialized default event settings (₹600 Limited Time Offer) for Divya Garbh Yatra');
+    console.log('[EventSetting] Initialized default event settings (₹600 Limited Time Offer) for Garbhyatra');
   } else if (!setting.offerInitialized) {
     // One-time migration from ₹900 regular price -> ₹600 Limited Time Offer
     // Preserves admin edits on all subsequent requests!
@@ -113,7 +113,13 @@ export const getOrCreateEventSetting = async () => {
     }
     setting.offerInitialized = true;
     await setting.save();
-    console.log('[EventSetting] Migrated once to ₹600 Limited Time Offer (₹900 strikethrough) for Divya Garbh Yatra');
+    console.log('[EventSetting] Migrated once to ₹600 Limited Time Offer (₹900 strikethrough) for Garbhyatra');
+  }
+  // Event renamed from "દિવ્ય ગર્ભયાત્રા" to "ગર્ભયાત્રા"
+  if (setting && /^\s*દિવ્ય\s+/.test(setting.title || '')) {
+    setting.title = setting.title.replace(/^\s*દિવ્ય\s+/, '');
+    await setting.save();
+    console.log('[EventSetting] Renamed event title to', setting.title);
   }
   return setting;
 };

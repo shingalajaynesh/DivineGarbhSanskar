@@ -38,9 +38,9 @@ export default function EventsShowcase() {
           <SectionLabel
             label={t({ hi: "लाइव कार्यक्रम एवं सेमिनार", en: "Upcoming Live Seminars", gu: "લાઈવ કાર્યક્રમો અને સેમિનાર" })}
             titleHi={t({
-              hi: "आगामी विशेष कपल सेमिनार: दिव्य गर्भयात्रा",
-              en: "Flagship Couple Seminar: Divya Garbh Yatra",
-              gu: "આગામી વિશેષ કપલ સેમિનાર: દિવ્ય ગર્ભયાત્રા"
+              hi: "आगामी विशेष कपल सेमिनार: गर्भयात्रा",
+              en: "Flagship Couple Seminar: Garbhyatra",
+              gu: "આગામી વિશેષ કપલ સેમિનાર: ગર્ભયાત્રા"
             })}
           />
           <p className="font-sans text-base md:text-lg text-templeBrown/80 mt-3 leading-relaxed">
@@ -75,9 +75,7 @@ export default function EventsShowcase() {
               </div>
 
               <div>
-                <h3 className="font-serif text-3xl sm:text-4xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-[#9F1239] via-[#BE123C] to-[#D97706] leading-tight">
-                  દિવ્ય ગર્ભયાત્રા
-                </h3>
+                <h3><img src="/events/divy-garbhyatra/garbhyatra-logo-sm.png" alt="ગર્ભયાત્રા" className="h-20 w-auto sm:h-24 md:h-28 drop-shadow-sm" /><span className="sr-only">ગર્ભયાત્રા</span></h3>
                 <p className="font-sans text-sm sm:text-base text-stone-600 mt-2 italic leading-relaxed font-normal">
                   "પ્રેમ, સંસ્કાર અને સમર્પણની અનોખી સફર — ગર્ભાવસ્થા દરમિયાન માતા-પિતાની દિવ્ય ભાગીદારી"
                 </p>
@@ -184,7 +182,7 @@ export default function EventsShowcase() {
               <div className="relative w-full max-w-sm sm:max-w-md aspect-[4/5] rounded-3xl overflow-hidden border border-stone-200/90 shadow-2xl bg-stone-100 group">
                 <img
                   src="/events/divy-garbhyatra/nehal-gadhavi.jpg"
-                  alt="નેહલ ગઢવી - દિવ્ય ગર્ભયાત્રા"
+                  alt="નેહલ ગઢવી - ગર્ભયાત્રા"
                   className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
                   loading="eager"
                   onError={(e) => {

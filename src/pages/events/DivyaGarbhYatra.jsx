@@ -109,8 +109,8 @@ export default function DivyaGarbhYatra() {
   return (
     <div className="min-h-screen bg-[#FAF9F6] text-stone-900 font-sans relative overflow-x-hidden selection:bg-rose-200 selection:text-rose-900">
       <Helmet>
-        <title>દિવ્ય ગર્ભયાત્રા સેમિનાર • The Divine Garbh Sanskar | સુરત</title>
-        <meta name="description" content="પ્રેમ અને સંસ્કારની સફર - દિવ્ય ગર્ભયાત્રા કપલ સેમિનાર. નેહલ ગઢવી દ્વારા વિશેષ માર્ગદર્શન. હમણાં જ સીટ બુક કરો." />
+        <title>ગર્ભયાત્રા સેમિનાર • The Divine Garbh Sanskar | સુરત</title>
+        <meta name="description" content="પ્રેમ અને સંસ્કારની સફર - ગર્ભયાત્રા કપલ સેમિનાર. નેહલ ગઢવી દ્વારા વિશેષ માર્ગદર્શન. હમણાં જ સીટ બુક કરો." />
       </Helmet>
 
       {/* Subtle Warm Luxury Ambient Glows */}
@@ -142,7 +142,7 @@ export default function DivyaGarbhYatra() {
               </span>
               <span className="text-[10px] sm:text-xs text-rose-700 font-bold leading-none mt-1 flex items-center gap-1">
                 <span>કાર્યક્રમ:</span>
-                <span className="text-amber-800">દિવ્ય ગર્ભયાત્રા સેમિનાર</span>
+                <span className="text-amber-800">ગર્ભયાત્રા સેમિનાર</span>
               </span>
             </div>
           </Link>
@@ -212,9 +212,7 @@ export default function DivyaGarbhYatra() {
 
             <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-stone-900 tracking-tight leading-tight">
               પ્રેમ અને સંસ્કારની સફર <br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-rose-800 via-rose-600 to-amber-700">
-                દિવ્ય ગર્ભયાત્રા સેમિનાર
-              </span>
+              <img src="/events/divy-garbhyatra/garbhyatra-logo-sm.png" alt="ગર્ભયાત્રા" className="mt-3 h-24 w-auto sm:h-28 md:h-32 drop-shadow-sm" /><span className="sr-only">ગર્ભયાત્રા સેમિનાર</span>
             </h1>
 
             <p className="text-stone-600 text-sm sm:text-base leading-relaxed max-w-2xl mx-auto lg:mx-0 font-normal">
@@ -281,7 +279,7 @@ export default function DivyaGarbhYatra() {
             <div className="relative w-full max-w-sm aspect-[4/5] rounded-3xl overflow-hidden border border-stone-200/90 shadow-2xl bg-stone-100 group">
               <img
                 src="/events/divy-garbhyatra/nehal-gadhavi.jpg"
-                alt="નેહલ ગઢવી - દિવ્ય ગર્ભયાત્રા"
+                alt="નેહલ ગઢવી - ગર્ભયાત્રા"
                 className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
                 loading="eager"
                 onError={(e) => {
@@ -437,7 +435,7 @@ export default function DivyaGarbhYatra() {
           <div className="text-center space-y-1 mb-2">
             <span className="text-xs font-bold text-rose-700 uppercase tracking-widest block">Direct Online Booking</span>
             <h2 className="text-2xl sm:text-3xl font-black text-stone-900">
-              દિવ્ય ગર્ભયાત્રા સેમિનાર સીટ બુકિંગ
+              ગર્ભયાત્રા સેમિનાર સીટ બુકિંગ
             </h2>
             <p className="text-xs text-stone-600 max-w-lg mx-auto">
               માત્ર ૨ મિનિટમાં ફોર્મ ભરીને ઓનલાઇન પાસ બુક કરો.
@@ -495,7 +493,7 @@ export default function DivyaGarbhYatra() {
             </span>
           </div>
           <p className="text-xs text-stone-500 max-w-md mx-auto leading-relaxed">
-            'દિવ્ય ગર્ભયાત્રા' એ The Divine Garbh Sanskar દ્વારા સંચાલિત વિશેષ કપલ સેમિનાર કાર્યક્રમ છે.
+            'ગર્ભયાત્રા' એ The Divine Garbh Sanskar દ્વારા સંચાલિત વિશેષ કપલ સેમિનાર કાર્યક્રમ છે.
           </p>
           <div className="text-[11px] text-stone-400 font-medium">
             © {new Date().getFullYear()} The Divine Garbh Sanskar • All Rights Reserved
@@ -533,7 +531,7 @@ export default function DivyaGarbhYatra() {
                   રજીસ્ટ્રેશન સ્ટેટસ તપાસો
                 </h2>
                 <p className="text-[11px] text-stone-500">
-                  The Divine Garbh Sanskar • 'દિવ્ય ગર્ભયાત્રા' કાર્યક્રમ
+                  The Divine Garbh Sanskar • 'ગર્ભયાત્રા' કાર્યક્રમ
                 </p>
               </div>
             </div>

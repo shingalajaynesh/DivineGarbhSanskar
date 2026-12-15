@@ -303,7 +303,7 @@ export default function FrameReviewModal({ open, onClose, password, resolveUrl }
       if (ok.length > 0) {
         const zipBlob = await zip.generateAsync({ type: 'blob' });
         const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
-        triggerDownload(zipBlob, `DivyGarbhyatra_Frames_${ok.length}_${stamp}.zip`);
+        triggerDownload(zipBlob, `Garbhyatra_Frames_${ok.length}_${stamp}.zip`);
         await markExported(ok);
       }
       const skipped = base.length - list.length;

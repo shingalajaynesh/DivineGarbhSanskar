@@ -28,7 +28,7 @@ import Disclaimer from './pages/Disclaimer';
 import EditorialPolicy from './pages/EditorialPolicy';
 import Authors from './pages/Authors';
 
-// Event Pages (Divya Garbh Yatra & Events Hub)
+// Event Pages (Garbhyatra & Events Hub)
 import EventsHub from './pages/EventsHub';
 import DivyaGarbhYatra from './pages/events/DivyaGarbhYatra';
 import EventRegisterPage from './pages/events/EventRegisterPage';

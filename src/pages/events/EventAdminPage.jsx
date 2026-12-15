@@ -536,7 +536,7 @@ export default function EventAdminPage({ defaultRole }) {
         <div className="w-full max-w-sm overflow-hidden rounded-3xl border border-[#E7DED0] bg-white shadow-sm">
           <div className="bg-[#5D1A00] px-6 pb-6 pt-7 text-center text-white">
             <img src="/logo.jpg" alt="Divine Garbh Sanskar" className="mx-auto h-16 w-16 rounded-full border-2 border-[#C99A2E] bg-white object-contain p-0.5" />
-            <h1 className="mt-3 text-lg font-bold">દિવ્ય ગર્ભયાત્રા</h1>
+            <h1 className="mt-3"><img src="/events/divy-garbhyatra/garbhyatra-logo-sm.png" alt="ગર્ભયાત્રા" className="mx-auto h-14 w-auto" /><span className="sr-only">ગર્ભયાત્રા</span></h1>
             <p className="text-xs text-white/70">The Divine Garbh Sanskar · એડમિન</p>
           </div>
           <form onSubmit={(e) => { e.preventDefault(); handleLogin(); }} className="space-y-4 p-6">
@@ -603,7 +603,7 @@ export default function EventAdminPage({ defaultRole }) {
 
   return (
     <div className="min-h-screen w-full overflow-x-hidden bg-[#F7F3EC] font-sans text-stone-900">
-      <Helmet><title>Admin - દિવ્ય ગર્ભયાત્રા</title></Helmet>
+      <Helmet><title>Admin - ગર્ભયાત્રા</title></Helmet>
 
       {/* Toast */}
       {toastMessage && (
@@ -620,7 +620,7 @@ export default function EventAdminPage({ defaultRole }) {
         <div className="flex items-center gap-3 px-5 pb-5 pt-6">
           <img src="/logo.jpg" alt="" className="h-11 w-11 rounded-full border-2 border-[#C99A2E] bg-white object-contain p-0.5" />
           <div className="min-w-0">
-            <p className="truncate text-base font-bold">દિવ્ય ગર્ભયાત્રા</p>
+            <p className="truncate text-base font-bold">ગર્ભયાત્રા</p>
             <p className="text-xs text-white/60">{role === 'superadmin' ? 'સુપર એડમિન' : 'એડમિન'}</p>
           </div>
         </div>
@@ -665,7 +665,7 @@ export default function EventAdminPage({ defaultRole }) {
         <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-[#E7DED0] bg-white/95 px-3 py-2 backdrop-blur lg:hidden" style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top))' }}>
           <img src="/logo.jpg" alt="" className="h-9 w-9 shrink-0 rounded-full border border-[#E7DED0] bg-white object-contain p-0.5" />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-bold text-[#5D1A00]">દિવ્ય ગર્ભયાત્રા</p>
+            <p className="truncate text-sm font-bold text-[#5D1A00]">ગર્ભયાત્રા</p>
             <p className="truncate text-[11px] text-stone-500">{activeTab === 'settings' ? 'સેટિંગ્સ' : `એડમિન · ${stats.total} કપલ`}</p>
           </div>
           <button type="button" onClick={refresh} className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl text-stone-600 hover:bg-stone-100" title="રિફ્રેશ">

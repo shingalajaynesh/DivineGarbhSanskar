@@ -76,7 +76,7 @@ export const buildWhatsappMessage = (item, settings = messageSettings) => {
   if (item.status === 'approved') {
     return `નમસ્તે ${names} 🙏
 
-*દિવ્ય ગર્ભયાત્રા* માટે તમારું કપલ રજીસ્ટ્રેશન કન્ફર્મ થયું છે. 🎉
+*ગર્ભયાત્રા* માટે તમારું કપલ રજીસ્ટ્રેશન કન્ફર્મ થયું છે. 🎉
 રજીસ્ટ્રેશન ID: *${item.inquiryId}*
 
 🎫 *તમારો ડિજિટલ એન્ટ્રી પાસ:*
@@ -100,7 +100,7 @@ ${details}
   if (item.status === 'rejected') {
     return `નમસ્તે ${names} 🙏
 
-દિવ્ય ગર્ભયાત્રા રજીસ્ટ્રેશન (${item.inquiryId}) બાબતે તમારો સંપર્ક કરીએ છીએ.${item.rejectionReason ? `\nકારણ: ${item.rejectionReason}` : ''}
+ગર્ભયાત્રા રજીસ્ટ્રેશન (${item.inquiryId}) બાબતે તમારો સંપર્ક કરીએ છીએ.${item.rejectionReason ? `\nકારણ: ${item.rejectionReason}` : ''}
 
 વધુ માહિતી માટે આ નંબર પર સંપર્ક કરો: ${helpline}
 
@@ -109,7 +109,7 @@ ${details}
 
   return `નમસ્તે ${names} 🙏
 
-*દિવ્ય ગર્ભયાત્રા* માટે તમારું રજીસ્ટ્રેશન મળી ગયું છે.
+*ગર્ભયાત્રા* માટે તમારું રજીસ્ટ્રેશન મળી ગયું છે.
 રજીસ્ટ્રેશન ID: *${item.inquiryId}*
 પેમેન્ટ ચકાસણી પછી તમારો પાસ અહીં મળશે:
 ${passUrl(item.inquiryId)}

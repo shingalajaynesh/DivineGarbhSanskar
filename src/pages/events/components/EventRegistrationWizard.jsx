@@ -129,7 +129,7 @@ export default function EventRegistrationWizard({ isEmbedded = false, onComplete
 
     const price = currentPrice;
     const payee = encodeURIComponent(payeeNameVal);
-    const note = encodeURIComponent('Divya Garbh Yatra Couple Entry');
+    const note = encodeURIComponent('Garbhyatra Couple Entry');
     const upiString = `upi://pay?pa=${upiIdVal}&pn=${payee}&am=${price}&cu=INR&tn=${note}`;
 
     QRCode.toDataURL(upiString, {
@@ -415,7 +415,7 @@ export default function EventRegistrationWizard({ isEmbedded = false, onComplete
     document.body.removeChild(link);
   };
 
-  const genericUpiUri = `upi://pay?pa=${upiIdVal}&pn=${encodeURIComponent(payeeNameVal)}&am=${currentPrice}&cu=INR&tn=${encodeURIComponent('Divya Garbh Yatra Couple Entry')}`;
+  const genericUpiUri = `upi://pay?pa=${upiIdVal}&pn=${encodeURIComponent(payeeNameVal)}&am=${currentPrice}&cu=INR&tn=${encodeURIComponent('Garbhyatra Couple Entry')}`;
 
   return (
     <div ref={wizardRef} className="w-full">
@@ -928,7 +928,7 @@ export default function EventRegistrationWizard({ isEmbedded = false, onComplete
 
                 <div className="grid grid-cols-2 gap-2.5">
                   <a
-                    href={`${typeof navigator !== 'undefined' && /iPad|iPhone|iPod/.test(navigator.userAgent) ? 'gpay://upi/pay' : 'tez://upi/pay'}?pa=${upiIdVal}&pn=${encodeURIComponent(payeeNameVal)}&am=${currentPrice}&cu=INR&tn=DivyaGarbhYatra`}
+                    href={`${typeof navigator !== 'undefined' && /iPad|iPhone|iPod/.test(navigator.userAgent) ? 'gpay://upi/pay' : 'tez://upi/pay'}?pa=${upiIdVal}&pn=${encodeURIComponent(payeeNameVal)}&am=${currentPrice}&cu=INR&tn=Garbhyatra`}
                     className="py-2.5 px-3 rounded-xl bg-white hover:bg-blue-50 border border-blue-200 text-slate-900 text-xs font-bold flex items-center justify-center gap-2 transition-colors shadow-xs"
                   >
                     <GooglePayIcon />
@@ -936,7 +936,7 @@ export default function EventRegistrationWizard({ isEmbedded = false, onComplete
                   </a>
 
                   <a
-                    href={`phonepe://pay?pa=${upiIdVal}&pn=${encodeURIComponent(payeeNameVal)}&am=${currentPrice}&cu=INR&tn=DivyaGarbhYatra`}
+                    href={`phonepe://pay?pa=${upiIdVal}&pn=${encodeURIComponent(payeeNameVal)}&am=${currentPrice}&cu=INR&tn=Garbhyatra`}
                     className="py-2.5 px-3 rounded-xl bg-white hover:bg-purple-50 border border-purple-200 text-purple-950 text-xs font-bold flex items-center justify-center gap-2 transition-colors shadow-xs"
                   >
                     <PhonePeIcon />
@@ -944,7 +944,7 @@ export default function EventRegistrationWizard({ isEmbedded = false, onComplete
                   </a>
 
                   <a
-                    href={`paytmmp://pay?pa=${upiIdVal}&pn=${encodeURIComponent(payeeNameVal)}&am=${currentPrice}&cu=INR&tn=DivyaGarbhYatra`}
+                    href={`paytmmp://pay?pa=${upiIdVal}&pn=${encodeURIComponent(payeeNameVal)}&am=${currentPrice}&cu=INR&tn=Garbhyatra`}
                     className="py-2.5 px-3 rounded-xl bg-white hover:bg-sky-50 border border-sky-200 text-sky-950 text-xs font-bold flex items-center justify-center gap-2 transition-colors shadow-xs"
                   >
                     <PaytmIcon />
@@ -1100,7 +1100,7 @@ export default function EventRegistrationWizard({ isEmbedded = false, onComplete
               <span>સફળતાપૂર્વક ફોર્મ સબમિટ થયું</span>
             </span>
             <h2 className="text-2xl sm:text-3xl font-black text-stone-900">
-              અભિનંદન! 'દિવ્ય ગર્ભયાત્રા' માટે તમારી સીટ નોંધાઈ ગઈ છે
+              અભિનંદન! 'ગર્ભયાત્રા' માટે તમારી સીટ નોંધાઈ ગઈ છે
             </h2>
             <p className="text-sm text-stone-600 max-w-lg mx-auto">
               તમારી નોંધણી વિગતો અને પેમેન્ટ રિસીપ્ટ સિસ્ટમમાં જમા થઈ ગઈ છે.
@@ -1142,7 +1142,7 @@ export default function EventRegistrationWizard({ isEmbedded = false, onComplete
             </Link>
 
             <a
-              href={`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(`નમસ્તે, મેં દિવ્ય ગર્ભયાત્રા સેમિનાર માટે રજીસ્ટ્રેશન કર્યું છે.\nપાસ ID: ${submissionResult.inquiryId}\nકપલ: ${submissionResult.husbandName} & ${submissionResult.wifeName} ${submissionResult.surname}\nકૃપા કરીને મારો પાસ કન્ફર્મ કરો.`)}`}
+              href={`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(`નમસ્તે, મેં ગર્ભયાત્રા સેમિનાર માટે રજીસ્ટ્રેશન કર્યું છે.\nપાસ ID: ${submissionResult.inquiryId}\nકપલ: ${submissionResult.husbandName} & ${submissionResult.wifeName} ${submissionResult.surname}\nકૃપા કરીને મારો પાસ કન્ફર્મ કરો.`)}`}
               target="_blank"
               rel="noreferrer"
               className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 border border-emerald-500 text-white font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2"

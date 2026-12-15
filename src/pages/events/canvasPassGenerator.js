@@ -1,7 +1,7 @@
 import QRCode from 'qrcode';
 
 /**
- * Divya Garbh Yatra image generators (pass, invitation story, couple frame).
+ * Garbhyatra image generators (pass, invitation story, couple frame).
  *
  * Each design is a pre-rendered background image in /public/events/divy-garbhyatra/
  * (made from the HTML sources in E:\PDF\04_Event_Projects\2026-12-19_Divy_Garbhyatra_Surat).

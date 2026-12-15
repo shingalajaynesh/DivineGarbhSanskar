@@ -205,7 +205,7 @@ html[lang="gu"] .font-accent {
   font-weight: 700;
 }
 
-/* Divya Garbh Yatra Romantic Floating Hearts */
+/* Garbhyatra Romantic Floating Hearts */
 @keyframes floatHeart {
   0% {
     transform: translateY(0) scale(0.7) rotate(0deg);
