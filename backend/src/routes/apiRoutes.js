@@ -516,7 +516,7 @@ router.post('/register', upload.fields([
       }
     });
 
-    console.log(`[Register] Successfully registered couple: ${inquiryId} - ${husbandName} & ${wifeName} ${surname} at ₹${activeTier.price}`);
+    console.log(`[Register] Successfully registered couple: ${inquiryId} - ${husbandName} & ${wifeName} ${surname} at ₹${registration.amount}`);
 
     res.status(201).json({
       success: true,
